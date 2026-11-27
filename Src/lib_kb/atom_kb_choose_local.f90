@@ -1,8 +1,8 @@
 !>  Chooses the local potential in KB transformation
 !>
 !>  \author       Norm Troullier, J.L.Martins
-!>  \version      6.0.7
-!>  \date         November 90, May 2012, July 2021, 8 December 2021. JLM
+!>  \version      6.2.1
+!>  \date         November 90, May 2012, 27 November 2026. JLM
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
@@ -12,6 +12,7 @@ subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
 ! mxdl, mxdnr,  17 September 2021. JLM
 ! smoothing of local. 8 December 2021. JLM
 ! bug in smoothing of local potential. 26 January 2022. JLM
+! bug iold = 0. 27 November 2026. Claude+JLM
 
 
   implicit none
@@ -102,7 +103,7 @@ subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
 
 !   inside core radius.  Identify crossings
 
-    iold = 0
+    iold = npot(0)
     kold = 0
     vmax = vionic(2,lo(npot(0),0),0) / r(2)
     do k = -1,1
@@ -145,6 +146,7 @@ subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
           write(6,*) '   WARNING:   Too many crossings in atom_kb_choose_local.'
           write(6,*) '   Check the local potential.'
           write(6,*)
+          ncross = 20
         else
           jcross(ncross) = j
           iold = inew
@@ -164,7 +166,8 @@ subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
       if(lcross(i)) then
 
         jmin = jcross(i) - JJ
-        jmax = jcross(i) + JJ-1
+        jmin = max(jmin,2)
+        jmax = jmin + 2*JJ-1
         if(i /= ncross) then
           do k = i+1,ncross
             if(jcross(k) - jcross(k-1) > 2*JJ-3) then
