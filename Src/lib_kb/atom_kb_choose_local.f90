@@ -12,6 +12,7 @@ subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
 ! mxdl, mxdnr,  17 September 2021. JLM
 ! smoothing of local. 8 December 2021. JLM
 ! bug in smoothing of local potential. 26 January 2022. JLM
+! bug iold = 0. 27 November 2026. Claude+JLM
 
 
   implicit none
@@ -102,7 +103,7 @@ subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
 
 !   inside core radius.  Identify crossings
 
-    iold = 0
+    iold = npot(0)
     kold = 0
     vmax = vionic(2,lo(npot(0),0),0) / r(2)
     do k = -1,1
@@ -164,6 +165,7 @@ subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
       if(lcross(i)) then
 
         jmin = jcross(i) - JJ
+        jmin = min(jmin,1)
         jmax = jcross(i) + JJ-1
         if(i /= ncross) then
           do k = i+1,ncross
