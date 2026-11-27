@@ -165,8 +165,8 @@ subroutine atom_kb_choose_local(npot, lo, llocal ,nr, r, vionic, vlocal,   &
       if(lcross(i)) then
 
         jmin = jcross(i) - JJ
-        jmin = min(jmin,1)
-        jmax = jcross(i) + JJ-1
+        jmin = max(jmin,2)
+        jmax = jmin + 2*JJ-1
         if(i /= ncross) then
           do k = i+1,ncross
             if(jcross(k) - jcross(k-1) > 2*JJ-3) then
