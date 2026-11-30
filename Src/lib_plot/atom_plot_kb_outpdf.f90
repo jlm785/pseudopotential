@@ -2,13 +2,13 @@
 !>  of wave-functions and potentials with gnuplot ot matplotlib
 !>
 !>  \author       Peter Schuster, Manuel Maria Alemany, Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         4 September 2021, 25 October 2026, 16 November 2026.
+!>  \version      6.2.1
+!>  \date         4 September 2021, 25 October 2026, 29 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_kb_outpdf(iocomm, iotmp, numw, numb, nump, nftp,    &
      iw, labelw, lo_w,                                                   &
-     ib, labelb, lo_b,                                                   &
+     ib, labelb, lo_b, legendb, isetb,                                   &
      ip, labelp,                                                         &
      iq, labelq,                                                         &
      labelek,                                                            &
@@ -27,6 +27,8 @@ subroutine atom_plot_kb_outpdf(iocomm, iotmp, numw, numb, nump, nftp,    &
 ! xmaxwb, x range of the wave-function and basis plots. 7 November 2026. claude+JLM
 ! Fourier transform (kbtc) and truncation error (kbte) of the partial core kinetic
 ! energy density. 16 November 2026. claude+JLM
+! basis functions: legend with set and zeta, line style by set
+! (atom_plot_kb_bas_command, atom_plot_kb_bas_spec). 29 November 2026. claude+JLM
 
 
   implicit none
@@ -50,6 +52,8 @@ subroutine atom_plot_kb_outpdf(iocomm, iotmp, numw, numb, nump, nftp,    &
   integer, intent(in)               ::  ib                               !<  number of basis-functions
   character(len=12), intent(in)     ::  labelb(numb)                     !<  label of basis-functions
   integer, intent(in)               ::  lo_b(numb)                       !<  angular momentum of wave-function
+  character(len=*), intent(in)      ::  legendb(numb)                    !<  legend of basis-functions (set, zeta)
+  integer, intent(in)               ::  isetb(numb)                      !<  basis set of the basis-function (0 if unknown)
 
   integer, intent(in)               ::  ip                               !<  number of projectors
   character(len=12), intent(in)     ::  labelp(nump)                     !<  label of projectors
@@ -78,7 +82,9 @@ subroutine atom_plot_kb_outpdf(iocomm, iotmp, numw, numb, nump, nftp,    &
 
 ! local variables
 
-  character(len=12), allocatable    ::  label_bl(:), label_wl(:)
+  character(len=12), allocatable    ::  label_wl(:)
+  character(len=len(legendb)), allocatable  ::  legend_bl(:)
+  integer, allocatable              ::  iset_bl(:)
 
   integer, allocatable              ::  ipoint_b(:)
   integer                           ::  ipoint_w
@@ -151,10 +157,12 @@ subroutine atom_plot_kb_outpdf(iocomm, iotmp, numw, numb, nump, nftp,    &
     if(nlabel > 0) then
 
       allocate(label_wl(nlabel))
-      allocate(label_bl(nlabel))
+      allocate(legend_bl(nlabel))
+      allocate(iset_bl(nlabel))
       do i = 1,nlabel
         label_wl(i) = '            '
-        label_bl(i) = '            '
+        legend_bl(i) = ' '
+        iset_bl(i) = 0
       enddo
 
       if(ipoint_w /= 0) then
@@ -166,20 +174,22 @@ subroutine atom_plot_kb_outpdf(iocomm, iotmp, numw, numb, nump, nftp,    &
 
       if(nbas > 0) then
         do i = 1,nbas
-          label_bl(i) = labelb(ipoint_b(i))
+          legend_bl(i) = legendb(ipoint_b(i))
+          iset_bl(i) = isetb(ipoint_b(i))
         enddo
       endif
 
-      call atom_plot_command(iocomm, sfname, nlabel, zion, 0, .TRUE.,    &
-         x_min, x_max, y_min, y_max, nw, label_wl, nbas, label_bl)
+      call atom_plot_kb_bas_command(iocomm, sfname, .TRUE.,              &
+         x_min, x_max, y_min, y_max, nw, label_wl(1), nbas, legend_bl, iset_bl)
 
-      call atom_plot_spec(iocomm, sfname, nlabel, zion, 0,               &
-         x_min, x_max, y_min, y_max, nw, label_wl, nbas, label_bl)
+      call atom_plot_kb_bas_spec(iocomm, sfname,                         &
+         x_min, x_max, y_min, y_max, nw, label_wl(1), nbas, legend_bl, iset_bl)
 
       call atom_plot_gnuplot(iotmp, sfname, 'run  ')
 
       deallocate(label_wl)
-      deallocate(label_bl)
+      deallocate(legend_bl)
+      deallocate(iset_bl)
 
     endif
 

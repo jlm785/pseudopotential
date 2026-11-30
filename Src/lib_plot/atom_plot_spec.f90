@@ -3,8 +3,8 @@
 !>  It mirrors the gnuplot commands of atom_plot_command.
 !>
 !>  \author       claude+JlMartins
-!>  \version      6.2.0
-!>  \date         25 October 2026, 17 November 2026.
+!>  \version      6.2.1
+!>  \date         25 October 2026, 29 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
@@ -14,10 +14,12 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 ! fwft, fppt, kbop, kbtr, kbek, kbvk, ylog. 25 October 2026. claude
 ! dens, taur, kbtc, kbte. 16 November 2026. claude+JLM
 ! reference line of kbte at the tolerance of atom_kb_sub (TOLTAU). 17 November 2026. claude+JLM
+! basis functions (bas) moved to atom_plot_kb_bas_spec. 29 November 2026. claude+JLM
 
 ! Same arguments as atom_plot_command (without lpdf).
 ! All figures of atom_plot_command are implemented, unknown figures
-! are silently skipped.
+! are silently skipped.  The basis-function figures (bas) are written
+! by atom_plot_kb_bas_spec.
 !
 ! Format of the file, one item per line, "key = value", fields of
 ! curves separated by "|":
@@ -26,7 +28,8 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 !   ylabel = text
 !   xrange = xmin xmax
 !   yrange = ymin ymax
-!   curve  = file | x column | y column | label | solid/dashed | color index
+!   curve  = file | x column | y column | label | solid/dashed | color index [| width]
+!            (style solid, dashed, dashdot or dotted, optional width relative to the default)
 !   coulomb     = c   | label | style | color index      (y = -c / x)
 !   centrifugal = c   | label | style | color index      (y = c / x**2)
 !   hline  = y
@@ -74,7 +77,7 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
            sfname == 'kbek' .or. sfname == 'kbvk' .or.                   &
            sfname == 'dens' .or. sfname == 'taur' .or.                   &
            sfname == 'kbtc' .or. sfname == 'kbte' .or.                   &
-           sfname(1:3) == 'bas' .or. sfname(1:3) == 'log' .or.           &
+           sfname(1:3) == 'log' .or.                                     &
            sfname(1:2) == 'ln'
 
   if(.not. lknown) return
@@ -142,21 +145,6 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
     endif
 
     write(iotape,'("coulomb = ",es16.8," | Z - ion | dashed | 0")') 2*zion
-
-  elseif(sfname(1:3) == 'bas') then
-
-    write(iotape,'("title = Wave and Basis Functions for l = ",a1)') sfname(4:4)
-    write(iotape,'("xlabel = r [a.u.]")')
-    write(iotape,'("ylabel = rR(r)")')
-
-    if(iw /= 0) then
-      write(iotape,'("curve = ",a4,".gp | 1 | 2 | ",a," | dashed | 0")')        &
-          sfname, trim(label(1))
-    endif
-    do i = 1,ip
-      write(iotape,'("curve = ",a4,".gp | 1 | ",i3," | ",a," | solid | ",i3)')  &
-          sfname, i+iw+1, trim(label2(i)), i
-    enddo
 
   elseif(sfname == 'fwft') then
 

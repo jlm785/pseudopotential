@@ -81,11 +81,14 @@ def read_spec(filename):
             elif key in ('xrange', 'yrange'):
                 spec[key] = [float(v) for v in value.split()]
             elif key == 'curve':
-                fname, xcol, ycol, label, style, icolor = \
-                    [s.strip() for s in value.split('|')]
+                # optional seventh field: line width relative to the default
+                fields = [s.strip() for s in value.split('|')]
+                fname, xcol, ycol, label, style, icolor = fields[:6]
+                width = float(fields[6]) if len(fields) > 6 else 1.0
                 spec['curves'].append({'file': fname, 'x': int(xcol),
                                        'y': int(ycol), 'label': label,
-                                       'style': style, 'color': int(icolor)})
+                                       'style': style, 'color': int(icolor),
+                                       'width': width})
             elif key in ('coulomb', 'centrifugal'):
                 c, label, style, icolor = [s.strip() for s in value.split('|')]
                 spec['functions'].append({'kind': key, 'c': float(c),
@@ -129,7 +132,8 @@ def plot_figure(name, dirname, fmt):
         elif np.isfinite(span):
             y[(y < ymin - span) | (y > ymax + span)] = np.nan
         ax.plot(data[:, c['x'] - 1], y, label=c['label'],
-                color=color(c['color']), linestyle=LINESTYLES[c['style']])
+                color=color(c['color']), linestyle=LINESTYLES[c['style']],
+                linewidth=c['width'] * STYLE['line_width'])
 
     xmin, xmax = spec.get('xrange', ax.get_xlim())
     for f in spec['functions']:

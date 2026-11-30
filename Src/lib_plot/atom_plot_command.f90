@@ -1,8 +1,8 @@
 !>  Writes the files with gnuplot commands
 !>
 !>  \author       Peter Schuster, Manuel Maria Alemany, Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         April 1993, January 2000, 9 August 2021, 17 November 2026.
+!>  \version      6.2.1
+!>  \date         April 1993, January 2000, 9 August 2021, 29 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
@@ -14,6 +14,7 @@ subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
 ! charge and kinetic energy densities (dens, taur), Fourier transform
 ! of the partial core kinetic energy density (kbtc) and its truncation error (kbte). 16 November 2026. claude+JLM
 ! reference line of kbte at the tolerance of atom_kb_sub (TOLTAU). 17 November 2026. claude+JLM
+! basis functions (bas) moved to atom_plot_kb_bas_command. 29 November 2026. claude+JLM
 
   implicit none
 
@@ -202,24 +203,6 @@ subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
       write(iotape,'("''log_ppkb.gp'' using 1:",i2," ti ''KB pseudo ",   &
        &    a12,"'' w li ls ",i2,", \")')   ip+1, label(ip), 4
     endif
-
-  elseif(sfname(1:3) == 'bas') then
-
-    write(iotape,'("set title ''Wave and Basis Functions for l = ",a1,"''")') sfname(4:4)
-
-    write(iotape,'("set xlabel ''r [a.u.]''")')
-    write(iotape,'("set ylabel ''rR(r)'' ")')
-
-
-    write(iotape,'("plot \")')
-
-    if(iw /= 0) then
-      write(iotape,'("''",a4,".gp'' using 1:2 ti ''",a12,"''  w li ls 2 dashtype 2, \")') sfname, label(1)
-    endif
-
-    do i = 1,ip
-      write(iotape,'("''",a4,".gp'' using 1:",i1," ti ''",a12,"'' w li ls ",i2,", \")') sfname, i+iw+1, label2(i), i
-    enddo
 
   elseif(sfname(1:4) == 'kbop') then
 
