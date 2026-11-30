@@ -1,19 +1,26 @@
 !>  Sets up the files and radii for the plots a comparison of the
-!>  logarithmic derivative ( d psi / dr ) / psi
+!>  logarithmic derivative ( d psi / dr ) / psi.
+!>  The core radii of the semi-local pseudopotential are shown
+!>  as a hint for the radius.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.1.0
-!>  \date         30 August 2021, 25 October 2026.
+!>  \version      6.2.1
+!>  \date         30 August 2021, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine atom_plot_ln_setup(datafile, pseudo, pseudokb, lkb, rpoint)
+subroutine atom_plot_ln_setup(iopsd, datafile, pseudo, pseudokb, lkb, rpoint)
 
 ! default name of pseudo file in prompt. 25 October 2026. claude
+! question of rpoint in atom_plot_ln_rpoint, with the core radii as suggestion. 30 November 2026. claude+JLM
 
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+
+! input
+
+  integer, intent(in)               ::  iopsd                            !<  tape number for pseudo
 
 ! output
 
@@ -71,11 +78,7 @@ subroutine atom_plot_ln_setup(datafile, pseudo, pseudokb, lkb, rpoint)
     write(6,*)
   endif
 
-  write(6,*)' Enter distance (in a.u.) at which the'
-  write(6,*)' logaritmic derivatives are calculated'
-  read(5,*) rpoint
-  write(6,*)
-  write(6,*)
+  call atom_plot_ln_rpoint(iopsd, pseudo, rpoint)
 
   return
 

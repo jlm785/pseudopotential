@@ -4,7 +4,7 @@
 !>
 !>  \author       claude+JlMartins
 !>  \version      6.2.1
-!>  \date         25 October 2026, 29 November 2026.
+!>  \date         25 October 2026, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
@@ -15,11 +15,12 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 ! dens, taur, kbtc, kbte. 16 November 2026. claude+JLM
 ! reference line of kbte at the tolerance of atom_kb_sub (TOLTAU). 17 November 2026. claude+JLM
 ! basis functions (bas) moved to atom_plot_kb_bas_spec. 29 November 2026. claude+JLM
+! log derivatives (log, ln) moved to atom_plot_ln_spec. 30 November 2026. claude+JLM
 
 ! Same arguments as atom_plot_command (without lpdf).
 ! All figures of atom_plot_command are implemented, unknown figures
 ! are silently skipped.  The basis-function figures (bas) are written
-! by atom_plot_kb_bas_spec.
+! by atom_plot_kb_bas_spec, the log derivatives (log, ln) by atom_plot_ln_spec.
 !
 ! Format of the file, one item per line, "key = value", fields of
 ! curves separated by "|":
@@ -34,6 +35,8 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 !   centrifugal = c   | label | style | color index      (y = c / x**2)
 !   hline  = y
 !   ylog   = 1                                       (logarithmic y axis)
+!   point   = x y | label | color index             (filled circle, empty label: no legend)
+!   segment = x1 y1 x2 y2 | style | color index     (straight line, no legend)
 ! Lines starting with # are comments.
 ! Color index 0 is used for reference curves (Coulomb tail, pseudo
 ! wave-function in the basis plots).
@@ -49,7 +52,7 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 
   integer, intent(in)               ::  nlabel                           !<  dimension of labels
 
-  real(REAL64), intent(in)          ::  zion                             !<  ionic charge or log derivative radius
+  real(REAL64), intent(in)          ::  zion                             !<  ionic charge
 
   integer, intent(in)               ::  lcentr                           !<  plot centrifugal potential for l = lcentr
 
@@ -76,9 +79,7 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
            sfname == 'kbop' .or. sfname == 'kbtr' .or.                   &
            sfname == 'kbek' .or. sfname == 'kbvk' .or.                   &
            sfname == 'dens' .or. sfname == 'taur' .or.                   &
-           sfname == 'kbtc' .or. sfname == 'kbte' .or.                   &
-           sfname(1:3) == 'log' .or.                                     &
-           sfname(1:2) == 'ln'
+           sfname == 'kbtc' .or. sfname == 'kbte'
 
   if(.not. lknown) return
 
@@ -228,23 +229,6 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 
     write(iotape,'("curve = ",a4,".gp | 1 | 2 | ",a," | solid | 1")')            &
         sfname, trim(label(1))
-
-  else
-
-!   log derivatives, zion is the radius
-
-    write(iotape,'("title = Logarithmic Derivatives at ",f5.2," (a.u.)")') zion
-    write(iotape,'("xlabel = Energy (Ry)")')
-    write(iotape,'("ylabel = Log. Derivatives (1/a.u.)")')
-
-    write(iotape,'("curve = log_true.gp | 1 | ",i3," | AE ",a," | solid | 2")')        &
-        ip+1, trim(label(ip))
-    write(iotape,'("curve = log_ppot.gp | 1 | ",i3," | SL pseudo ",a," | solid | 3")') &
-        ip+1, trim(label(ip))
-    if(iw == 1) then
-      write(iotape,'("curve = log_ppkb.gp | 1 | ",i3," | KB pseudo ",a," | dashed | 4")') &
-          ip+1, trim(label(ip))
-    endif
 
   endif
 

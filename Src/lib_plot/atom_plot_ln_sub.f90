@@ -4,8 +4,8 @@
 !>  Kleinman-Bylander pseudopotential
 !>
 !>  \author       Norm Troullier, Manuel Maria Alemany, Jose Luis Martins
-!>  \version      6.1.0
-!>  \date         1980s and 1990s, 21 August 2021, 7 January 2026, 25 October 2026.
+!>  \version      6.2.1
+!>  \date         1980s and 1990s, 21 August 2021, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
@@ -46,6 +46,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
 ! tauc_total. 7 January 2026. JLM
 ! lmax_ps for the pseudopotential log derivatives. 25 October 2026. JLM+claude
 ! plot lmax up to mxdl+1. 25 October 2026. claude
+! energy derivative at the eigenvalues, eigenvalues passed to the plots. 30 November 2026. claude+JLM
 
   implicit none
 
@@ -125,7 +126,12 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   real(REAL64), allocatable         ::  dlog_t(:,:)                      !  log derivatives all-electron
   real(REAL64), allocatable         ::  dlog_p(:,:)                      !  log derivatives semi-local pseudopotential
   real(REAL64), allocatable         ::  dlog_k(:,:)                     !  log derivatives non-local KB pseudopotential
-  real(REAL64), allocatable         ::  dreg(:)
+
+  integer                           ::  nev                              !  number of all-electron valence eigenvalues
+  integer, allocatable              ::  isc_ev(:)                        !  scattering channel of the eigenvalue (0 if not plotted)
+  real(REAL64), allocatable         ::  e_ev(:)                          !  eigenvalue (Ry)
+  real(REAL64), allocatable         ::  d_ev(:)                          !  all-electron log derivative at the eigenvalue (zero: failed)
+  real(REAL64), allocatable         ::  s_ev(:)                          !  its energy derivative (zero: failed)
 
   real(REAL64), allocatable         ::  esing(:), dsingx(:,:)
 
@@ -158,10 +164,11 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
 ! parameters
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64, ONE = 1.0_REAL64
+  real(REAL64), parameter    ::  HDE = 0.001_REAL64                      !  energy step (Ry) of the energy derivative
 
 ! counters
 
-  integer     ::  i, j, l, numev
+  integer     ::  i, j, k, l, numev
 
 
   write(6,*)
@@ -276,8 +283,6 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   allocate(dlog_t(mxdpts,mxdsc))
   allocate(dlog_p(mxdpts,mxdsc), dlog_k(mxdpts,mxdsc))
 
-  allocate(dreg(mxdorb))
-
   allocate(c_val(mxdsc))
 
 
@@ -355,35 +360,63 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
       lmax_v, vionic, vhxc,                                              &
       iowrite, mxdnr, mxdl, mxdsc, mxdpts)
 
-! The ev(i) and dreg(i) are not passed to the plotting subroutines.
-! They are here in case someone wants to add it to the plots.
+! log derivative and its energy derivative (central difference) at the
+! all-electron valence eigenvalues, conserved by norm-conserving pseudopotentials
 
-  allocate(esing(1), dsingx(1,mxdsc))
+  nev = norb - ncore
 
-  do i = ncore+1,norb
+  allocate(isc_ev(nev), e_ev(nev), d_ev(nev), s_ev(nev))
 
-    esing(1) = ev(i)
-    call atom_plot_ln_nokb(ispp, npoint, 1, esing, dsingx,               &
+  allocate(esing(3), dsingx(3,mxdsc))
+
+  do j = 1,nev
+
+    i = ncore + j
+
+    e_ev(j) = ev(i)
+
+    isc_ev(j) = 0
+    do k = 1,nsc
+      if(lo_sc(k) == lo_ae(i) .and. iso_sc(k) == iso_ae(i)) then
+        isc_ev(j) = k
+
+        exit
+
+      endif
+    enddo
+
+    esing(1) = ev(i) - HDE
+    esing(2) = ev(i)
+    esing(3) = ev(i) + HDE
+    call atom_plot_ln_nokb(ispp, npoint, 3, esing, dsingx,               &
         nr, r, drdi, d2rodr,                                             &
         1, lo_ae(i:i), iso_ae(i:i), znuc,                                &
         lmax_v, vionic, vhxc,                                            &
-        iowrite, mxdnr, mxdl, mxdsc, 1)
+        iowrite, mxdnr, mxdl, mxdsc, 3)
 
-    dreg(i) = dsingx(1,1)
+    d_ev(j) = dsingx(2,1)
+    if(dsingx(1,1) /= ZERO .and. dsingx(2,1) /= ZERO .and. dsingx(3,1) /= ZERO) then
+      s_ev(j) = (dsingx(3,1) - dsingx(1,1)) / (2*HDE)
+    else
+      s_ev(j) = ZERO
+    endif
 
   enddo
+
+  deallocate(esing, dsingx)
 
   write(iowrite,*)
   write(iowrite,*) '  Log derivatives at the eigenvalue energies'
   write(iowrite,*)
-  write(iowrite,*)  '  l      s           E         d(ln[R])/dr (E)'
+  write(iowrite,*)  '  l      s           E         d(ln[R])/dr (E)    energy derivative'
 
-  do i = ncore+1,norb
-    write(iowrite,'(i4,f8.2,3x,f12.4,3x,f12.4)') lo_ae(i), 0.5*iso_ae(i:i), ev(i), dreg(i)
+  do j = 1,nev
+    i = ncore + j
+    write(iowrite,'(i4,f8.2,3x,f12.4,3x,f12.4,6x,f12.4)') lo_ae(i), 0.5*iso_ae(i),       &
+        e_ev(j), d_ev(j), s_ev(j)
   enddo
   write(iowrite,*)
 
-  deallocate(esing, dsingx)
 
 
 ! open and read semi-local data from file pseudo
@@ -449,6 +482,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
     call atom_plot_ln_outdis(ioplot, iotmp, lkb,                         &
         numtotal, evlow, evhi, rpoint,                                   &
         c_val, nsc, lo_sc, iso_sc, ehist, dlog_t, dlog_p, dlog_k,        &
+        nev, isc_ev, e_ev, d_ev, s_ev,                                   &
         iowrite, mxdsc, mxdpts)
 
   else
@@ -456,6 +490,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
     call atom_plot_ln_outpdf(ioplot, iotmp, lkb,                         &
         numtotal, evlow, evhi, rpoint,                                   &
         c_val, nsc, lo_sc, iso_sc, ehist, dlog_t, dlog_p, dlog_k,        &
+        nev, isc_ev, e_ev, d_ev, s_ev,                                   &
         iowrite, mxdsc, mxdpts)
 
   endif
@@ -482,7 +517,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   deallocate(ehist)
 
   deallocate(dlog_t, dlog_p, dlog_k)
-  deallocate(dreg)
+  deallocate(isc_ev, e_ev, d_ev, s_ev)
 
   deallocate(c_val)
 

@@ -1,8 +1,8 @@
 !>  Writes the files with gnuplot commands
 !>
-!>  \author       Peter Schuster, Manuel Maria Alemany, Jose Luis Martins
+!>  \author       Peter Schuster, Manuel Maria Alemany, Jose Luis Martins, claude
 !>  \version      6.2.1
-!>  \date         April 1993, January 2000, 9 August 2021, 29 November 2026.
+!>  \date         April 1993, January 2000, 9 August 2021, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
@@ -15,6 +15,7 @@ subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
 ! of the partial core kinetic energy density (kbtc) and its truncation error (kbte). 16 November 2026. claude+JLM
 ! reference line of kbte at the tolerance of atom_kb_sub (TOLTAU). 17 November 2026. claude+JLM
 ! basis functions (bas) moved to atom_plot_kb_bas_command. 29 November 2026. claude+JLM
+! log derivatives (log, ln) moved to atom_plot_ln_command. 30 November 2026. claude+JLM
 
   implicit none
 
@@ -27,7 +28,7 @@ subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
 
   integer, intent(in)               ::  nlabel                           !<  dimension of labels
 
-  real(REAL64), intent(in)          ::  zion                             !<  ionic charge or log derivative radius
+  real(REAL64), intent(in)          ::  zion                             !<  ionic charge
 
   logical, intent(in)               ::  lpdf                             !<  outputs a pdf file
 
@@ -62,7 +63,7 @@ subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
     write(iotape,'("set term wxt persist")')
   endif
 
-  llog = sfname == 'kbek' .or. sfname == 'kbtc' .or.                    &
+  llog = sfname == 'kbek' .or. sfname == 'kbtc' .or.                     &
          sfname == 'kbte' .or.                                           &
          sfname == 'dens' .or. sfname == 'taur'
 
@@ -186,23 +187,6 @@ subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
       write(iotape,'("''",a4,".gp'' using 1:",i2," ti ''",a12,"'' w li ls ",i2,", \")') &
              sfname, i, label(i-1), i-1
     enddo
-
-  elseif(sfname(1:3) == 'log' .or. sfname(1:2) == 'ln') then
-
-    write(iotape,'("set title ''Logarithmic Derivatives at",f5.2," (a.u.)''")') zion
-
-    write(iotape,'("set xlabel ''Energy (Ry)''")')
-    write(iotape,'("set ylabel ''Log. Derivatives (1/a.u.)'' ")')
-
-    write(iotape,'("plot \")')
-    write(iotape,'("''log_true.gp'' using 1:",i2," ti ''AE ",            &
-       &    a12,"'' w li ls ",i2,", \")')   ip+1, label(ip), 2
-    write(iotape,'("''log_ppot.gp'' using 1:",i2," ti ''SL pseudo ",     &
-       &    a12,"'' w li ls ",i2,", \")')   ip+1, label(ip), 3
-    if(iw == 1) then
-      write(iotape,'("''log_ppkb.gp'' using 1:",i2," ti ''KB pseudo ",   &
-       &    a12,"'' w li ls ",i2,", \")')   ip+1, label(ip), 4
-    endif
 
   elseif(sfname(1:4) == 'kbop') then
 

@@ -39,6 +39,7 @@ STYLE = {
     'legend_frame': False,
     'zero_line_color': '0.6',
     'zero_line_width': 0.6,
+    'marker_size': 4,               # points (eigenvalues in the log derivatives)
 }
 
 # Colors indexed by the gnuplot line style number of atom_plot_command
@@ -69,7 +70,8 @@ def color(index):
 
 def read_spec(filename):
     """Reads fig_<name>.dat into a dictionary."""
-    spec = {'curves': [], 'functions': [], 'hlines': []}
+    spec = {'curves': [], 'functions': [], 'hlines': [], 'points': [],
+            'segments': []}
     with open(filename) as f:
         for line in f:
             line = line.strip()
@@ -96,6 +98,19 @@ def read_spec(filename):
                                           'color': int(icolor)})
             elif key == 'hline':
                 spec['hlines'].append(float(value))
+            elif key == 'point':
+                # x y | label | color index, empty label: not in the legend
+                xy, label, icolor = [s.strip() for s in value.split('|')]
+                x, y = [float(v) for v in xy.split()]
+                spec['points'].append({'x': x, 'y': y, 'label': label,
+                                       'color': int(icolor)})
+            elif key == 'segment':
+                # x1 y1 x2 y2 | style | color index
+                xy, style, icolor = [s.strip() for s in value.split('|')]
+                x1, y1, x2, y2 = [float(v) for v in xy.split()]
+                spec['segments'].append({'x': (x1, x2), 'y': (y1, y2),
+                                         'style': style,
+                                         'color': int(icolor)})
             elif key == 'ylog':
                 spec['ylog'] = int(value) != 0
             else:
@@ -142,6 +157,15 @@ def plot_figure(name, dirname, fmt):
         ax.plot(x, y, label=f['label'], color=color(f['color']),
                 linestyle=LINESTYLES[f['style']])
 
+    for s in spec['segments']:
+        ax.plot(s['x'], s['y'], color=color(s['color']),
+                linestyle=LINESTYLES[s['style']],
+                linewidth=0.7 * STYLE['line_width'])
+
+    for p in spec['points']:
+        ax.plot(p['x'], p['y'], 'o', color=color(p['color']),
+                markersize=STYLE['marker_size'], label=p['label'])
+
     for y in spec['hlines']:
         ax.axhline(y, color=STYLE['zero_line_color'],
                    linewidth=STYLE['zero_line_width'], zorder=0)
@@ -156,7 +180,7 @@ def plot_figure(name, dirname, fmt):
     ax.set_ylabel(spec.get('ylabel', ''))
     if STYLE['show_title'] and 'title' in spec:
         ax.set_title(spec['title'])
-    if spec['curves'] or spec['functions']:
+    if spec['curves'] or spec['functions'] or spec['points']:
         ax.legend(loc='best')
 
     fig.tight_layout()

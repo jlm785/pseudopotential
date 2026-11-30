@@ -2,13 +2,14 @@
 !>  Prepares files for matplotlib
 !>
 !>  \author       Norm Troullier, Manuel Maria Alemany, J.L.Martins
-!>  \version      6.1.0
-!>  \date         1990s, 30 August 2021, 25 October 2026, 30 October 2026.
+!>  \version      6.2.1
+!>  \date         1990s, 30 August 2021, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
        numtotal, evlow, evhi, rpoint,                                    &
-       c_val, nsc, lo, iso,  ehist, dlog_t, dlog_p, dlog_k,              &
+       c_val, nsc, lo, iso, ehist, dlog_t, dlog_p, dlog_k,               &
+       nev, isc_ev, e_ev, d_ev, s_ev,                                    &
        iowrite, mxdsc, mxdpts)
 
 
@@ -17,6 +18,7 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
 ! label format, figure description for matplotlib. 25 October 2026. claude
 ! files written by atom_plot_ln_write, failed points as NaN. 25 October 2026. claude
 ! no open of the command file (atom_plot_command opens it), flang. 30 October 2026. JLM+claude
+! eigenvalue marks, atom_plot_ln_command and atom_plot_ln_spec. 30 November 2026. claude+JLM
 
   implicit none
 
@@ -47,22 +49,26 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
   real(REAL64), intent(in)          ::  dlog_p(mxdpts,mxdsc)             !<  log derivatives semi-local pseudopotential
   real(REAL64), intent(in)          ::  dlog_k(mxdpts,mxdsc)             !<  log derivatives non-local KB pseudopotential
 
+  integer, intent(in)               ::  nev                              !<  number of all-electron valence eigenvalues
+  integer, intent(in)               ::  isc_ev(nev)                      !<  scattering channel of the eigenvalue (0 if not plotted)
+  real(REAL64), intent(in)          ::  e_ev(nev)                        !<  eigenvalue (Ry)
+  real(REAL64), intent(in)          ::  d_ev(nev)                        !<  all-electron log derivative at the eigenvalue (zero: failed)
+  real(REAL64), intent(in)          ::  s_ev(nev)                        !<  its energy derivative (zero: failed)
+
 ! local variables
 
 
   real(REAL64)                     ::  x_min, x_max, y_min, y_max
 
-  integer                          ::  iw
 
   character(len=12), allocatable   ::  label(:)
-  character(len=12), allocatable   ::  label2(:)
 
 ! counters
 
   integer                  :: i
 
 
-  allocate(label(nsc), label2(nsc))
+  allocate(label(nsc))
 
   call atom_plot_ln_write(ioplot, 'log_true.gp', c_val, nsc, numtotal,   &
       ehist, dlog_t, mxdsc, mxdpts)
@@ -75,9 +81,6 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
 
     call atom_plot_ln_write(ioplot, 'log_ppkb.gp', c_val, nsc, numtotal, &
         ehist, dlog_k, mxdsc, mxdpts)
-    iw = 1
-  else
-    iw = 0
   endif
 
   do i = 1,nsc
@@ -99,11 +102,13 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
     y_max = 5.
 
 
-    call  atom_plot_command(ioplot, c_val(i), nsc, rpoint, 0, .TRUE.,    &
-          x_min, x_max, y_min, y_max, iw, label, i, label2)
+    call atom_plot_ln_command(ioplot, c_val(i), .TRUE., rpoint,        &
+        x_min, x_max, y_min, y_max, lkb, i, label(i),                    &
+        nev, isc_ev, e_ev, d_ev, s_ev)
 
-    call  atom_plot_spec(ioplot, c_val(i), nsc, rpoint, 0,               &
-          x_min, x_max, y_min, y_max, iw, label, i, label2)
+    call atom_plot_ln_spec(ioplot, c_val(i), rpoint,                     &
+        x_min, x_max, y_min, y_max, lkb, i, label(i),                    &
+        nev, isc_ev, e_ev, d_ev, s_ev)
 
     call atom_plot_gnuplot(iotmp,c_val(i),'run  ')
 
@@ -115,7 +120,7 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
 
 !  call atom_plot_gnuplot(iotmp, c_val(1), 'files')
 
-  deallocate(label, label2)
+  deallocate(label)
 
   return
 

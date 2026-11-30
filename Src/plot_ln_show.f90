@@ -1,8 +1,8 @@
 !>  Swows the comparison of log derivatives of all-electron and pseudo potentials.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         September 2021. 25 May 2022. 12 November 2026.
+!>  \version      6.2.1
+!>  \date         September 2021. 25 May 2022. 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 program plot_ln_show
@@ -11,6 +11,7 @@ program plot_ln_show
 ! Initializes lkb. 25 May 2022. JLM
 ! tapes >= 10 consistent with the other programs. 7 November 2026. claude+JLM
 ! rpoint from the core radii used (atom.dat) as in atom_all. 12 November 2026. claude
+! iopsd passed to atom_plot_ln_setup (suggested rpoint). 30 November 2026. claude+JLM
 
   implicit none
 
@@ -94,7 +95,7 @@ program plot_ln_show
 
   if(lint) then
 
-    call atom_plot_ln_setup(datafile, pseudo, pseudokb, lkb, rpoint)
+    call atom_plot_ln_setup(iopsd, datafile, pseudo, pseudokb, lkb, rpoint)
 
   else
 

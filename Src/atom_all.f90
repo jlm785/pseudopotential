@@ -1,8 +1,8 @@
 !>  Calls the whole atomic pseudo-potential test plot chain
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         21 October 2021. 26 January 2026. 14 November 2026.
+!>  \version      6.2.1
+!>  \date         21 October 2021. 26 January 2026. 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 program atom_all
@@ -16,6 +16,7 @@ program atom_all
 ! tested pseudopotentials, arguments identified by content,
 ! rpoint from the core radii before rounding to the grid. 12 November 2026. claude
 ! choice of exchange and correlation functional (xcLDA/xcGGA). 14 November 2026. JLM+claude
+! question of rpoint in atom_plot_ln_rpoint, with the core radii as suggestion. 30 November 2026. claude+JLM
 
   implicit none
 
@@ -533,11 +534,7 @@ program atom_all
 
   if(lint) then
 
-    write(6,*)' Enter distance (in a.u.) at which the'
-    write(6,*)' logaritmic derivatives are calculated'
-    read(5,*) rpoint
-    write(6,*)
-    write(6,*)
+    call atom_plot_ln_rpoint(iopsd, filepsd, rpoint)
 
   endif
 
