@@ -1,6 +1,6 @@
 # Files and Fortran units ("tapes") of the code
 
-Source: `Src` at commit 1d171ed (7 November 2026: consistent units >= 10, TAUC files and basis_orbitals.dat only for debugging). *Xy* is the chemical symbol.
+Source: `Src` at commit 3e33d36 (30 November 2026); the units are consistent and >= 10 since 1d171ed (7 November 2026, TAUC files and basis_orbitals.dat only for debugging). *Xy* is the chemical symbol.
 Most routines receive the unit and the file name as arguments (the debugging files are the
 exception); the values are set in the main programs (`atom.f90`, `psd_gen.f90`, `kb_conv.f90`, `atom_test.f90`, `kb_test.f90`,
 `atom_all.f90`, `plot_show.f90`, `plot_kb_show.f90`, `plot_ln_show.f90`).
@@ -11,9 +11,9 @@ exception); the values are set in the main programs (`atom.f90`, `psd_gen.f90`, 
 |---|---|---|---|---|---|
 | 5, 6 | | standard input and output | | | |
 | 10 | `iowrite` (`atom_all`) | `atom.out` (the other programs write to unit 6) | text | `atom_all` | |
-| 11 | `ioread` | `atom.dat` | text | `atom`, `atom_all` (if absent) | all except the plot programs |
+| 11 | `ioread` | `atom.dat` | text | `atom`, `atom_all` (if absent) | all except the plot programs (`plot_ln_show` only when not interactive) |
 | 12 | `ioae`, `iodata` | `datafile.dat` | unformatted | `atom`, `atom_all` | `psd_gen`, `plot_ln_show` |
-| 13 | `iopsd` | `pseudo.dat` | unformatted | `psd_gen`, `atom_all` | `atom_test`, `plot_ln_show` |
+| 13 | `iopsd` | `pseudo.dat` | unformatted | `psd_gen`, `atom_all` | `atom_test`, `plot_ln_show`, `atom_all -x` (title only, core radii hint in `lib_plot/atom_plot_ln_rpoint.f90`) |
 | 14 | `ioreal` | `psd.pot`, *Xy*`_POTRE.DAT` (PARSEC), *Xy*`.psf` (SIESTA) | text | `psd_gen`, `atom_all` | `kb_conv` (`psd.pot`) |
 | 15 | `ioplot` | `plot.dat` (also the charge and kinetic energy densities, markers `dva`, `dvp`, `dca`, `dcp`, `tva`, `tvp`, `tca`, `tcp`) | text | `psd_gen`, `atom_all` | `plot_show` |
 | 16 | `iopsdkb` (`iopsd` in `kb_test`, `iokb` in `plot_ln_show`) | `pseudokb.dat` | unformatted | `kb_conv`, `atom_all` | `atom_test`, `kb_test`, `plot_ln_show` |
@@ -32,18 +32,18 @@ exception); the values are set in the main programs (`atom.f90`, `psd_gen.f90`, 
 
 | file | defined in |
 |---|---|
-| `atom.dat` | `atom.f90:39`, `psd_gen.f90:66`, `atom_test.f90:34`, `kb_test.f90:21`, `atom_all.f90:145` |
-| `atom.out` | `atom_all.f90:177` (opened only if `iowrite /= 6`; same code in `atom.f90:46`, `atom_test.f90:40`, `kb_test.f90:27`) |
-| `datafile.dat` | `atom.f90:42`, `psd_gen.f90:72`, `atom_all.f90:148`, `plot_ln_show.f90:65` |
-| `pseudo.dat` | `atom.f90:36`, `psd_gen.f90:69`, `atom_test.f90:31`, `atom_all.f90:142`, `plot_ln_show.f90:68` |
-| `psd.pot` | `psd_gen.f90:75`, `kb_conv.f90:72`, `atom_all.f90:151` |
-| *Xy*`_POTRE.DAT`, *Xy*`.psf` | suffixes `psd_gen.f90:76-77`, `atom_all.f90:152-153`; names `lib_psd/atom_psd_sub.f90:381,389` |
-| `plot.dat` | `psd_gen.f90:80`, `atom_all.f90:156`, `plot_show.f90:38` |
-| `pseudokb.dat` | `kb_conv.f90:82`, `atom_test.f90:37`, `kb_test.f90:24`, `atom_all.f90:166`, `plot_ln_show.f90:70` |
-| `plot_kb.dat` | `kb_conv.f90:85`, `atom_all.f90:169`, `plot_kb_show.f90:38` |
+| `atom.dat` | `atom.f90:44`, `psd_gen.f90:66`, `atom_test.f90:34`, `kb_test.f90:21`, `atom_all.f90:150`, `plot_ln_show.f90:81` |
+| `atom.out` | `atom_all.f90:182` (opened only if `iowrite /= 6`; same code in `atom.f90:51`, `atom_test.f90:40`, `kb_test.f90:27`) |
+| `datafile.dat` | `atom.f90:47`, `psd_gen.f90:72`, `atom_all.f90:153`, `plot_ln_show.f90:73` |
+| `pseudo.dat` | `atom.f90:41`, `psd_gen.f90:69`, `atom_test.f90:31`, `atom_all.f90:147`, `plot_ln_show.f90:76` |
+| `psd.pot` | `psd_gen.f90:75`, `kb_conv.f90:71`, `atom_all.f90:156` |
+| *Xy*`_POTRE.DAT`, *Xy*`.psf` | suffixes `psd_gen.f90:76-77`, `atom_all.f90:157-158`; names `lib_psd/atom_psd_sub.f90:477,485` |
+| `plot.dat` | `psd_gen.f90:80`, `atom_all.f90:161`, `plot_show.f90:38` |
+| `pseudokb.dat` | `kb_conv.f90:81`, `atom_test.f90:37`, `kb_test.f90:24`, `atom_all.f90:171`, `plot_ln_show.f90:78` |
+| `plot_kb.dat` | `kb_conv.f90:84`, `atom_all.f90:174`, `plot_kb_show.f90:38` |
 | `basis_orbitals.dat` (debugging) | `lib_kb/atom_kb_orbitals.f90:187-188` (local `iobas`, `filebas` in `!dbg` lines) |
-| *Xy*`_POTKB_F.DAT`, `.UPF`, `.psp8`, `.psml` | suffixes `kb_conv.f90:75-79`, `atom_all.f90:159-163`; names `lib_kb/atom_kb_sub.f90` (`filekb = ...`, functional tag `scorr`) |
-| plot files | `lib_plot/atom_plot_outdat.f90`, `atom_plot_kb_outdat.f90`, `atom_plot_ln_outpdf.f90`, `atom_plot_command.f90:52`, `atom_plot_spec.f90:81`, `atom_plot_gnuplot.f90`, `atom_plot_gnuplot_ok.f90:36` |
+| *Xy*`_POTKB_F.DAT`, `.UPF`, `.psp8`, `.psml` | suffixes `kb_conv.f90:74-78`, `atom_all.f90:164-168`; names `lib_kb/atom_kb_sub.f90` (`filekb = ...`, `filepsml = ...`, functional tag `scorr`) |
+| plot files | `lib_plot/atom_plot_outdat.f90`, `atom_plot_kb_outdat.f90`, `atom_plot_ln_outpdf.f90`, `atom_plot_command.f90:57`, `atom_plot_spec.f90:88`, `atom_plot_kb_bas_command.f90:53`, `atom_plot_kb_bas_spec.f90:55`, `atom_plot_ln_command.f90:75`, `atom_plot_ln_spec.f90:60`, `atom_plot_gnuplot.f90`, `atom_plot_gnuplot_ok.f90:36` |
 
 ## Debugging output (commented with `!dbg`)
 

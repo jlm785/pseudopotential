@@ -101,7 +101,7 @@ subroutine atom_plot_ln_rpoint(iopsd, filepsd, rpoint)
 ! question
 
   write(6,*)' Enter distance (in a.u.) at which the'
-  write(6,*)' logaritmic derivatives are calculated'
+  write(6,*)' logarithmic derivatives are calculated'
   if(maxval(rc) > ZERO) then
     write(6,'(a)', advance='no') '  Suggested value should be slightly larger than the core radii, r_c ='
     do l = 0,LC

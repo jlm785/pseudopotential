@@ -2,7 +2,7 @@
 %
 % To generate the printed version:
 %
-% pdflatex manual
+% pdflatex user_guide   (twice, for the references)
 %
 %
 \documentclass[11pt]{article}
@@ -19,6 +19,7 @@
 
 \usepackage{tikz}
 \usepackage{amsmath}
+\usepackage{graphicx}
 \usetikzlibrary{arrows.meta}
 
 \begin{document}
@@ -78,9 +79,9 @@ Since then the code has been maintained and improved by Jos\'e Lu\'{\i}s Martins
 wrote new plotting packages.  GGA were introduced by Carlos Balbas and José Soler in a collaboration
 with the SIESTA code.
 
-The present version is a ``translation'' from old FORTRAN (Fortran 70) to modern Fortran (90 $\rightarrow$ present),
+The present version is a ``translation'' from old FORTRAN (FORTRAN 77) to modern Fortran (90 $\rightarrow$ present),
 with detailed documentation and added enhancements by Jos\'e Lu\'{\i}s Martins.
-Another modernized version of the original Sverre Froyen was
+Another modernized version of the original Sverre Froyen code was
 maintained by Alberto Garc\'{\i}a\footnote{\texttt{https://siesta-project.org/siesta/Documentation/Pseudopotentials}},
 who added some features and made substantial
 structural changes to the April 1990 (5.0) Minnesota version.
@@ -174,8 +175,8 @@ are major and minor version numbers) just extract it,
 
 \noindent\texttt{\$ tar xzf pseudopotential-6.x.y.tgz}
 
-and you will have the code in a \texttt{pseudopotential-6.x.y} directory
-If you cloned the git you already have the relevant code in the main directory.
+and you will have the code in a \texttt{pseudopotential-6.x.y} directory.
+If you cloned the git repository you already have the relevant code in the main directory.
 As always releases are stable, git clones are just snapshots.  Do not clone
 if you notice active modifications.
 
@@ -236,10 +237,10 @@ with the relevant call tree and a short description of all the arguments of the 
 \label{sec:step3}
 
 The code is regularly tested with two Fortran compilers: \texttt{ifx} from Intel oneAPI, and
-\texttt{gfortran} from gnu.  Less frequently it also tested with other compilers, such as
+\texttt{gfortran} from gnu.  Less frequently it is also tested with other compilers, such as
 \texttt{nvfortran} from nvidia or \texttt{flang} from LLVM.
 As the performance is not an issue for these ``simple'' one-dimensional (radial Schrödinger) calculations
-just use the compiler that is more familiar for you.
+just use the compiler you are most familiar with.
 
 The good news is that the code is self-contained, it just needs the compiler,
 
@@ -250,14 +251,14 @@ The good news is that the code is self-contained, it just needs the compiler,
 will work out of the box.  But you may want to change the compilation flags,
 for example to optimize for your computer.  That is easily
 achieved with \texttt{make}.  All the folders have an appropriate
-\texttt{Makefile} you just need edit the preamble file \texttt{atom/Src/make.inc}.
+\texttt{Makefile} you just need to edit the preamble file \texttt{atom/Src/make.inc}.
 In principle you have to make just two choices.  The first is to identify which CPU you are using,
 as it narrows the choice of possible compilers.  This is done by commenting/uncommenting
 the lines below \texttt{\#   compiler for the job}.
 The second is the compiler you want, and is the key decision.  Again comment/uncomment the lines below
 \texttt{\#   Suggestions for compilers}.
 For any other modifications of the file it is assumed you know what you are doing...
-The \textsc{cpw2000}, \texttt{elk} and \textsc{Wannier90} use a \texttt{make.inc} file
+The \textsc{cpw2000}, \texttt{elk} and \textsc{Wannier90} codes also use a \texttt{make.inc} file
 so you can find plenty of examples in those codes for specific
 combinations of computers and compilers.
 
@@ -348,17 +349,18 @@ the whole pseudopotential generation and testing with a simple command:
 \noindent\texttt{atom/WORK\$ ../atom{\_}all.exe}
 
 \noindent
-the code will check if there is a \texttt{atom.dat} file in the working directory.
+the code will check if there is an \texttt{atom.dat} file in the working directory.
 This is the original input file of the old code and its strictly formatted structure
 is described in Section~\ref{sec:atomdat}.
 If the file is present it will use it, otherwise
 the program will ask for the chemical symbol of the element you want,
-and, if the element has more than one tested pseudopotentials (Section~\ref{sec:tested}), which one those you want, and
-write a \texttt{atom.dat} file with default values.  It will then proceed with
+and, if the element has tested pseudopotentials (Section~\ref{sec:tested}), which one you want,
+and the exchange and correlation functional, and
+write an \texttt{atom.dat} file with default values.  It will then proceed with
 the reference all-electron calculation, the pseudopotential generation,
 finding atomic orbitals basis set and non-local projectors, generate plots and perform tests on the pseudopotential.
 It will display on the terminal the information on which step it is
-running and a few key informations.
+running and some key information.
 
 After running the code you will find many files on your working directory.
 These are described in more detail in the next subsections.
@@ -406,7 +408,7 @@ You can also run in a full interactive mode
 \noindent\texttt{atom/WORK\$ ../atom{\_}all.exe -x}
 
 \noindent
-where you are asked to override the default values, and therefore can be cumbersome.
+where you are asked whether to override each default value, which can be cumbersome.
 Overriding the defaults is easier by running individually each main
 component of the code.
 The details of the interactive mode are the same as the step by step run
@@ -437,7 +439,7 @@ After the chemical symbol you can give other arguments, in any order,
 as the program identifies them by their content (lower or upper case,
 at most four characters each, except the functional):
 \begin{itemize}
-  \item \texttt{xcLDA/xcGGA}chooses the exchange and correlation functional,
+  \item \texttt{xcLDA/xcGGA} chooses the exchange and correlation functional,
      the LDA with the Ceperley-Alder (Perdew-Zunger) parametrization or the PBE GGA.
      The default is the LDA.  Other functionals (such as the Perdew-Wang 92 LDA) are
      offered in the interactive mode.
@@ -445,7 +447,7 @@ at most four characters each, except the functional):
   \item \texttt{yes/no} forces using or not using the partial core correction
      for exchange and correlation;
   \item an argument with a \texttt{Z} as second character (\texttt{SZ/SZP/DZ/DZP})
-     chooses the basis set, for details on the bsis set see Section~\ref{sec:run-KB}
+     chooses the basis set, for details on the basis set see Section~\ref{sec:run-KB}
      and Section~\ref{sec:orbital};
   \item any other argument is the label of a tested pseudopotential, for example
     \texttt{HARD} or \texttt{SOFT} for carbon, or \texttt{NONE} for the educated guess
@@ -459,7 +461,7 @@ the label is ignored, with a message.
 
 Default values for the reference atomic configuration, partial core-correction for exchange and correlation,
 type of exchange and correlation and pseudopotential radii, mesh size for solving
-the equations can be overridden by careful editing the \texttt{atom.dat} file
+the equations can be overridden by carefully editing the \texttt{atom.dat} file
 and rerunning \texttt{atom{\_}all.exe}.
 Remember that changing any of those parameters of a tested pseudopotential
 (the partial core correction included) gives a pseudopotential that was not tested.
@@ -673,7 +675,7 @@ file is read with fixed formats (back-compatibility), so the columns matter (Sec
 
 If the validation step of Section~\ref{sec:valid} was run, the user can find \texttt{atom.dat}
 for all atoms in the folders \texttt{Validation/res\_}\textit{Xy} where \textit{Xy}
-is the chemical symbol.  Modifying one of those files could the starting point for the construction of a good pseudopotential.
+is the chemical symbol.  Modifying one of those files could be the starting point for the construction of a good pseudopotential.
 
 At the end of the \texttt{atom.exe} calculation a file \texttt{datafile.dat} is written with the information of the
 atomic configuration and self-consistent potential to be used by the pseudopotential generation code.
@@ -771,7 +773,7 @@ energy minus the double counting of the electron-electron interaction energy
 and \texttt{vxc} correction.
 It is also the kinetic energy plus the potential energy, and the
 potential energy is the sum of the electron-ion interaction energy,
-the electron-electron interaction energy and the exchang and correlation energy.
+the electron-electron interaction energy and the exchange and correlation energy.
 
 \begin{verbatim}
 total energies
@@ -912,16 +914,15 @@ n = 1  l = 0  s = 0.0
         r zero
         r 90/99 %     99.081 111.157
 \end{verbatim}
-and the core radii (bohr), eigenvalues (Rydberg),
-and the pseudopotentials at the origin and at their minimum (most negative) value,
-with the radius of that minimum.
 Notice that the 3d is a scattering state, with a small positive eigenvalue,
-with large values of $r_{90/99}$ that depend on the size of the radial grid,
+and large values of $r_{90/99}$ that depend on the size of the radial grid,
 which is 120~bohr in the present case.
 
-The core radii for the different channels will be printed,
-as well as the value of the pseudopotential at the origin and
-at the minimum.
+Next come the core radii (bohr) and the eigenvalues (Rydberg) of the pseudopotential,
+and the pseudopotentials at the origin and at their minimum (most negative) value,
+with the radius of that minimum.
+The core radii are moved to a point of the radial grid, so the 1.80~bohr of
+\texttt{atom.dat} is 1.796507~bohr in the table above.
 \begin{verbatim}
  test of eigenvalues
 
@@ -995,12 +996,12 @@ If gnuplot is installed, it will show in a new window the plots for
    \item Pseudo-wavefunctions compared with true wave-functions (scattering states are not plotted);
    \item Fourier transforms of the pseudo wave-functions;
    \item The pseudopotentials compared with the ionic $Z_\text{val}/r$ potential in Rydberg;
-   \item The pseudopoterntials and one of the centrifugal potentials as an option;
+   \item The pseudopotentials and one of the centrifugal potentials as an option;
    \item The Fourier transforms of the pseudopotentials;
    \item The core and valence charge densities on a semi-logarithmic scale, including if relevant the partial core correction;
-   \item The core and valence kinetic energy densities on a semi-logarithmic scale, including the partial core;
+   \item The core and valence kinetic energy densities on a semi-logarithmic scale, including the partial core.
 \end{itemize}
-For each plot it will ask if the user to change the range of the axes of the plots,
+For each plot it will ask the user whether to change the range of the axes of the plots,
 and if the user wants to save a \texttt{pdf} version of the plots.
 If the user doesn't clean the \texttt{*.gp} files at the last question,
 the \texttt{WORK} directory will have several \texttt{command{\_}}\textit{name}\texttt{.gp} and
@@ -1078,7 +1079,7 @@ Gonze, K\"ackell and Scheffler\footnote{Phys.\ Rev.\ B 41, 12264 (1990)}.
 If a ghost state is found you are strongly warned in the output.
 A first rule of thumb is that the ``best'' local pseudopotential would be the one with highest
 angular momentum $l_\text{max}$, as it would reduce the number of projectors,
-and in most cases an eventual $l_\text{max}+1$ pseudopotential is more similar to the
+and in most cases a possible $l_\text{max}+1$ pseudopotential is more similar to the
 $l_\text{max}$ than to $l < l_\text{max}$ pseudopotentials.
 A second rule of thumb is that the smoothed maximum of all the pseudopotentials
 (the default of the internal table) makes all the projectors attractive and therefore dramatically reduces the
@@ -1134,7 +1135,7 @@ in the plane-wave code,
 \end{verbatim}
 \label{sec:kb-cutoffs}
 followed by the cutoff for the partial core kinetic energy density, $q^2/2$ (Ha) for the
-smallest $q$ where its truncation error $\Delta \tau_c(q)$ (figure \texttt{kbte}, Section~\ref{sec:run-show-kb})
+smallest $q$ where its truncation error $\Delta \tau_c(q)$ (figure \texttt{kbte}, Section~\ref{sec:run-show-KB})
 is below 0.05~Ry, a provisional value, with the volume $\Omega$ used for the error.
 \begin{verbatim}
    partial core tau cutoff           79  Ha
@@ -1148,9 +1149,9 @@ The three cutoffs are also written in the title of \textit{Xy}\texttt{\_POTKB\_F
 As of version 6.2.1 the suggested value of the partial core tau cutoff is still
 ``work in progress'', and should be considered a starting point for the determination
 of the tau cutoff.  The suggestions for the plane-wave cutoff should be reliable,
-increase the ``pressure'' cutoff for phonon calculations.
+but for phonon calculations the ``pressure'' cutoff should be increased.
 
-Then code will next
+The code will next
 show the ratio $\int u_l^2\, \delta V_l\, dr / \int u_l^2\, |\delta V_l|\, dr$,
 where $u_l = r \psi_l$ is the pseudo-wave-function and $\delta V_l = V_l - V_\text{local}$
 the difference between the semi-local and local pseudopotentials.
@@ -1235,20 +1236,26 @@ The program will show
    \item The KB projectors in real space;
    \item The Fourier transforms of the KB projectors;
    \item The integral of the kinetic energy in Fourier space;
-   \item The Fourier transform of the partial kinetic energy density;
-   \item The truncation error of the partial core kinetic energy density;
+   \item The Fourier transform of the partial core kinetic energy density;
+   \item The truncation error of the partial core kinetic energy density.
 \end{itemize}
 
-The figure of the integral of the kinetic energy in Fourier space,
+The figure of the integral of the kinetic energy in Fourier space (\texttt{kbek}) shows,
+in Rydberg, the kinetic energy of the pseudo wave-functions that is lost when their
+plane-wave expansion is truncated at $q$,
 \begin{equation}
-    \int_q^\infty |\tau_\text{pseudo-val}(k)|^2 dk.
+    \Delta E_\text{kin}(q) = \sum_l f_l \int_q^\infty k^2\, |\tilde \psi_l(k)|^2\, k^2\, dk,
 \end{equation}
-The value at the origin, 2.56~Ha is the sum of the kinetic energies of the pseudo
-wave-functions\footnote{The importance of this Fourier transform was pointed out
-by A.\ Rappe and co-authors in Rev. B 44, 13175 in 1991} (check Section~\ref{sec:run-psd})
+where $f_l$ is the occupation and $\tilde \psi_l(k)$ the Fourier transform of the pseudo
+wave-function, normalized as $\int_0^\infty |\tilde \psi_l(k)|^2 k^2 dk = 1$.
+The value at the origin, 2.56~Ry for silicon, is the sum of the kinetic energies of the pseudo
+wave-functions (\texttt{kinetic energy from ek} in Section~\ref{sec:run-psd})\footnote{The importance
+of this Fourier transform was pointed out by A.\ M.\ Rappe, K.\ M.\ Rabe, E.\ Kaxiras and
+J.\ D.\ Joannopoulos, Phys.\ Rev.\ B 41, 1227 (1990), erratum Phys.\ Rev.\ B 44, 13175 (1991).},
 and it is clear in this semi-logarithmic scale that it decreases roughly in an exponential way.
-The two horizontal lines in the plot indicate values that would indicate the convergence of total energy and
-pressure in a plane-wave code.
+The two horizontal lines in the plot are at 0.005~Ry and 0.0004~Ry.  The values of $q$
+where $\Delta E_\text{kin}$ falls below them give the suggested cutoffs $q^2/2$ (Ha)
+for the bands and for the pressure (Section~\ref{sec:kb-cutoffs}).
 
 The basis functions can also be plotted, one figure for each basis set and angular momentum,
 with \texttt{python3 Tools/plot\_basis.py} (matplotlib), which reads \texttt{plot{\_}kb.dat},
@@ -1260,14 +1267,14 @@ $\tau_c(q)$ of the partial core kinetic energy density shows, in a logarithmic s
 that beyond the Gaussian-like decay it has a tail
 proportional to $\sin(q r_0)/q^5$ that comes from the discontinuity of the third derivative of $\tau_c(r)$ at the
 radius $r_0$ where the partial core is matched to the true core.
-The figure of the truncation error of the partial kinetic enery density
+The figure of the truncation error of the partial core kinetic energy density
 estimates the error of $\tau_c(r)$ when its plane-wave expansion is truncated at $q$,
 \begin{equation}
   \Delta \tau_c(q) = \sqrt{ \Omega \frac{1}{2 \pi^2} \int_q^\infty k^2 |\tau_c(k)|^2 dk },
 \end{equation}
 which by Parseval and Cauchy-Schwarz is an upper bound of $\int_\Omega |\tau_c(\mathbf{r}) - \tau_c^{(q)}(\mathbf{r})| d^3r$
 in the volume $\Omega$ of the sphere that contains 90\% of the valence charge, shown in the legend.
-For elemental solids the Wigner-Seitz radius correlates on average to 0.84 of this radius.
+For elemental solids the Wigner-Seitz radius is on average 0.84 of this radius.
 A finite volume is needed because the sharp truncation leaves ripples $\propto \cos(qr)/r^2$.
 % It is in Rydberg as \texttt{kbek}, and the reference line at 0.05~Ry (provisional) gives the
 % partial core tau cutoff printed after the suggested range of kinetic energy cutoff.  The part beyond the last point
@@ -1284,14 +1291,23 @@ the logarithmic derivatives of the radial wave-functions at a given radius with
 
 \noindent\texttt{atom/WORK\$ ../plot{\_}ln{\_}show.exe}
 
-The program will ask the user the filenames with the data, by entering enter/return you
-the default files, \texttt{pseudo.dat}, \texttt{pseudokb.dat} and \texttt{datafile.dat},
-can be selected.
+The program first asks if the Kleinman-Bylander form should also be tested (answer \texttt{kb}),
+and then for the names of the files with the data; pressing enter/return selects the
+default files, \texttt{datafile.dat}, \texttt{pseudo.dat} and \texttt{pseudokb.dat}.
 Then the program will ask for the radius at which the logarithmic derivatives
-should be calculated.  A value between the core radii and half of
+should be calculated, suggesting a value slightly larger than the core radii,
+which it prints (as read from the semi-local pseudopotential file, so on the radial grid).
+A value between the core radii and half of
 the interatomic distance is appropriate.
-The final question would be to change the number of angular momenta to be considered.
-The program will generate one plor per angular momentum.
+The final question is whether to change the maximum angular momentum of the plots,
+which can be one above the highest angular momentum of the pseudopotential.
+The program will generate one plot per angular momentum (and per spin, or per $j$, in
+spin-polarized or relativistic calculations), for energies between $-3$ and 2~Ry, and the
+questions about the plots are the same as in Section~\ref{sec:run-show}.
+\texttt{atom\_all} makes the same plots, \texttt{log1}, \texttt{log2},~$\ldots$, for energies between
+$-2$ and 0.5~Ry, at 1.2 times the largest core radius (at least 1~bohr).
+In its interactive mode (\texttt{-x}) it asks for the radius and the maximum angular momentum
+as \texttt{plot\_ln\_show}, and uses the energies between $-3$ and 2~Ry.
 
 This is a test based on scattering theory.  Two potentials scatter in the same way at a
 radius $r_0$, for an energy $E$ and angular momentum $l$, if the logarithmic derivatives
@@ -1303,8 +1319,9 @@ the origin are the same.  For $r_0$ outside the core radii, the logarithmic deri
 of the all-electron and semi-local pseudo potentials agree at the reference eigenvalues, because the
 wave-functions are equal there, and norm conservation (the never cited Topp-Hopfield theorem)
 makes their first energy derivatives also agree, so they are very close near them.
-The reference eigenvalue is indicated in the plot by a balck point, and the
-derivative by a dashed line.
+Each reference eigenvalue is marked by a black dot on the all-electron curve, with a short
+dashed segment of its tangent (the energy derivative): the pseudopotential curves should
+pass through the dot along the segment.  The values and slopes at the dots are also printed.
 The plots show how far in energy that agreement extends, for the semi-local and the
 Kleinman-Bylander forms.  A ghost state shows up as an extra pole of the KB curve.
 
@@ -1315,7 +1332,7 @@ Kleinman-Bylander forms.  A ghost state shows up as an extra pole of the KB curv
 Pseudopotential testing means using the pseudopotential in an environment that is
 different from the one used to generate it, and for which we have reliable data without
 the pseudopotential approximation.  The simplest test is the atom in other configurations.
-For example after generating a pseudopotential for silicon with the $s^2p^2d0$
+For example after generating a pseudopotential for silicon with the $s^2p^2d^0$
 ground state configuration, one compares all-electron and pseudopotential calculations for
 the ionized configurations $s^1p^2$ and $s^2p^1$, and for the excited configurations
 $s^1p^3$, $s^1p^2d^1$ and $s^2p^1d^1$.
@@ -1363,14 +1380,14 @@ Discrepancies of a few hundredths of an eV are to be expected; anything larger
 may indicate a bad pseudopotential.  Expect larger discrepancies for
 transition metals.  Always check how these values compare with experiment.
 If the differences between the pseudopotential and all-electron
-values are small than the differences between the values from a given exchange and correlation
-functional with repect to experiment than the pseudopotential is agood approximation.
+values are smaller than the differences between the values from a given exchange and correlation
+functional with respect to experiment, then the pseudopotential is a good approximation.
 
 
 
 \section{The atom.dat input file}
 \label{sec:atomdat}
-The description of that file, Section~\ref{sec:atomdat}, was mostly written by Alberto Garc\'{\i}a
+This section was mostly written by Alberto Garc\'{\i}a
 for the \textsc{SIESTA} documentation (version 3.2.2, January 2006) and adapted to
 describe the present code.
 
@@ -1379,8 +1396,8 @@ describe the present code.
 
 Assume we want to find the orbital eigenvalues, total energy, and/or
 charge density of Si in its ground state for some functional.
-You already have the compiled executables from \textsc{SIESTA} or
-from the \textsc{ATOM} code that you can find in the \texttt{Src/} folder.
+You already have the executables compiled from the code in the
+\texttt{Src/} folder (Section~\ref{sec:step3}).
 You should now go to a ``working''
 directory and try the following:  Our
 input file is named \texttt{atom.dat} and contains the lines (see
@@ -1420,7 +1437,7 @@ every other energy in the program):
 \end{verbatim}
 
 (For a relativistic or spin-polarized calculation, there would be
-``up'' and ``down'' flags in the {\tt s} column above.)
+``up'' and ``down'' flags in the \texttt{s} column above.)
 
 \subsection{Pseudopotential generation}
 \label{sec:atomdat-pg}
@@ -1455,7 +1472,7 @@ pseudopotentials.
 
 It is certainly cumbersome to type a fixed format input file.
 The good news is that running
-\texttt{/atom\_}\textit{compilername}\texttt{.exe}
+\textit{pathtoexecutables}\texttt{/atom\_}\textit{compilername}\texttt{.exe}
 in a folder without the \texttt{atom.dat} and entering
 the chemical symbol of the element will generate such a file
 with default values, which can be modified for subsequent runs.
@@ -1466,9 +1483,10 @@ is just a template to be edited!
 We can run the calculation by typing again
 \textit{pathtoexecutables}\texttt{/atom.exe $>$ atom.out} or
 \textit{pathtoexecutables}\texttt{/atom\_}\textit{compilername}\texttt{.exe $>$ atom.out}
-The {\tt atom.out} file now has the spin-orbit effect and we
-see in the effect on eigenvalues that is small.  The empty scattering orbitals
-may have a small positive eigenvalue.
+The \texttt{atom.out} file now has the spin-orbit splitting and we
+see that its effect on the eigenvalues is small.  The empty scattering orbitals
+may have a small positive eigenvalue.  (The kinetic energies of the orbitals
+are not calculated in the all-electron relativistic case.)
 
 \begin{verbatim}
  nl    s      occ         eigenvalue    kinetic energy      pot energy
@@ -1525,23 +1543,29 @@ continuous, gave problems in the generation of GGA pseudopotentials and is no lo
 The same smooth form replaces the core kinetic energy density inside its own radius.
 
 To use core corrections in the pseudopotential generation
-the jobcode in the first line should be {\tt pe} instead of {\tt pg}.
+the jobcode in the first line should be \texttt{pe} instead of \texttt{pg}.
 
-The radius $r_{pc}$ should be  given in the sixth slot in the last
+The radius $r_{pc}$ can be given in the sixth slot in the last
 input line (see above). If it is negative or zero (or blank), the
-radius is then computed using the fifth number in that line ({\tt
-rcore\_flag}, see the example input file above)
-and the following criterion: at $r_{pc}$ the core charge density
-equals {\tt rcore\_flag}*(valence charge density).
-It is \textit{highly recommended} to set an explicit value for the pseudocore
-radius $r_{pc}$, rather than letting the program provide a default.
+radius is computed using the fifth number in that line ({\tt
+rcore\_flag}, see the example input file above, \texttt{cfac} in the questions
+of \texttt{psd\_gen}) and the following criterion: $r_{pc}$ is the outermost radius where
+the core charge density equals \texttt{rcore\_flag} times the valence charge density
+of the pseudo-atom (scaled to the valence charge of the neutral atom for ionized
+reference configurations).
+That is the default of the present code: the \texttt{atom.dat} file written by the
+program has \texttt{rcore\_flag} = 1 and no $r_{pc}$, and all the tested
+pseudopotentials (Section~\ref{sec:tested}) define the partial core by \texttt{rcore\_flag}.
+An explicit radius $r_{pc}$ is only needed if one wants the partial core to stay the same
+when the reference configuration changes.  (The \textsc{SIESTA} documentation recommends
+an explicit $r_{pc}$, a recommendation from the time of the older form of the partial core.)
 
-If {\tt rcore\_flag} is input as negative, the full core charge is used.
-If {\tt rcore\_flag} is input as zero, it is set equal to one, which will be
-thus the default if {\tt pe} is given but no numbers are given for these
+If \texttt{rcore\_flag} is input as negative, the full core charge is used.
+If \texttt{rcore\_flag} is input as zero, it is set equal to one, which will be
+thus the default if \texttt{pe} is given but no numbers are given for these
 two variables.
 
-The seventh number in that line plays the role of {\tt rcore\_flag}
+The seventh number in that line plays the role of \texttt{rcore\_flag}
 for the partial core kinetic energy density.  If it is zero or blank
 it is set equal to one.  If it is negative the full core kinetic energy
 density is used, which is only useful for tests with very large cutoffs.
@@ -1574,8 +1598,8 @@ The file for Si could be:
 \begin{itemize}
 \item The first line specifies:
 	\begin{itemize}
-	\item The calculation code ({\tt ae} here stands for ``all-electron'').
-	\item A title for the job (here {\tt Si ground state all-electron}).
+	\item The calculation code (\texttt{ae} here stands for ``all-electron'').
+	\item A title for the job (here \texttt{Si ground state all-electron}).
 	\end{itemize}
 
 	(format 3x,a2,a50)
@@ -1583,24 +1607,24 @@ The file for Si could be:
 \item Second line:
 	\begin{itemize}
 
-	\item Chemical symbol of the nucleus (here {\tt Si}, obviously)
-	\item Exchange-correlation type. Here, {\tt ca} stands for
+	\item Chemical symbol of the nucleus (here \texttt{Si}, obviously)
+	\item Exchange-correlation type. Here, \texttt{ca} stands for
           Ceperley-Alder.  The
-          ``best'' LDA choice should be {\tt ca}.  The Perdew-Wang 92
-          parametrization of the LDA is {\tt pw}.  It is also possible
-          to use a gradient-corrected functional: {\tt pb} indicates use
+          ``best'' LDA choice should be \texttt{ca}.  The Perdew-Wang 92
+          parametrization of the LDA is \texttt{pw}.  It is also possible
+          to use a gradient-corrected functional: \texttt{pb} indicates use
           of the PBE scheme by Perdew, Burke, and Ernzerhof (PRL 77,
           3865 (1996)).
 	  The exchange-correlation energy and potential
 	  are computed using a modified Soler-Balb\'as package.
 
-	\item The character {\tt r} next to {\tt ca} is a flag to perform the
+	\item The character \texttt{r} next to \texttt{ca} is a flag to perform the
           calculation relativistically, that is, solving the Dirac equation
-          instead of the Schrodinger equation.
+          instead of the Schr\"odinger equation.
 	  The full range of options is:
 	    \begin{itemize}
-		\item {\tt s} : Spin-polarized calculation, non-relativistic.
-		\item {\tt r}: Relativistic calculation, obviously polarized.
+		\item \texttt{s} : Spin-polarized calculation, non-relativistic.
+		\item \texttt{r}: Relativistic calculation, obviously polarized.
 		\item (blank) : Non-polarized (spin ignored), non-relativistic
            		calculation.
 	    \end{itemize}
@@ -1617,17 +1641,17 @@ will use the default values.
 
 The first number is the nuclear charge, $Z$.  You can invent elements with fractional charge.
 If it is zero the program will get it from the chemical symbol of the previous line.
-The second and third number are there for historical reasons.  Their values are
+The second and third numbers are there for historical reasons.  Their values are
 never used.  The fourth to sixth numbers specify the integration mesh.
 Again if they are zero the code uses default values.
 The fourth number is the maximum range of the radius values $r_{\rm max}$.
 The sixth number $B$ controls the increment between consecutive grid points.
 $r(n+1) \sim (1+1/B) r(n)$, in other words it takes about $B$ points to increase the
 radius in the mesh by about $e$.  The fifth number $A$ controls the first non-zero
-point in the mesh. $r(1) = 0$, $r(2) \simeq exp(-A)/(Z*B)$.
+point in the mesh. $r(1) = 0$, $r(2) \simeq \exp(-A)/(ZB)$.
 
 The full specification of the quasi-logarithmic mesh is
-$a = exp(-A)/Z$, $b = 1/B$, $r(i) = a*(exp(b*(i-1))-1)$, $r(i) < r_{\rm max}$.
+$a = \exp(-A)/Z$, $b = 1/B$, $r(i) = a\,(\exp(b(i-1))-1)$, $r(i) < r_{\rm max}$.
 
 \end{itemize}
 
@@ -1646,8 +1670,8 @@ configuration:
 \item Fifth, sixth... lines: (there is one line for each valence
 orbital)
 	\begin{itemize}
-	\item {\tt n} (principal quantum number)
-	\item {\tt l} (angular momentum quantum number)
+	\item \texttt{n} (principal quantum number)
+	\item \texttt{l} (angular momentum quantum number)
 	\item Occupation of the orbital in electrons.
 	\end{itemize}
 
@@ -1656,8 +1680,10 @@ orbital)
 	(There are two f input descriptors to allow the input of ``up''
 	and ``down'' occupations in spin-polarized calculations (see
 	example below)).
-	There is a third float point number that can fix the eigenvalue of the orbital.
-	It has not been used in years,  Forget it exists.
+	There is a third float point number that can fix the value of the energy of the orbital
+	if it is empty.
+	It has not been used in years, it is not propagated to the pseudopotential
+	generation; forget it exists.
 
 	The valence orbitals can be given in any order.  The same orbital
 	cannot be given twice, nor can a valence orbital be one of the core orbitals
@@ -1678,9 +1704,9 @@ For compatibility with the old code, the file should end
 with an empty line.  The new code doesn't care about it.
 
 For a {\bf pseudopotential test calculation}, the format is
-the same, except that the job code is {\tt pt} instead of {\tt ae}
+the same, except that the job code is \texttt{pt} instead of \texttt{ae}
 and that the second line with the ``flavor'' of a generation run
-(for example {\tt tm2}, see below) must be present.
+(for example \texttt{tm2}, see below) must be present.
 
 
 For a {\bf pseudopotential generation run}, in addition to the
@@ -1704,21 +1730,24 @@ example for Si using the Troullier-Martins scheme:
 #23456789012345678901234567890123456789012345678901234567890   Ruler
 \end{verbatim}
 
-Apart from the {\tt pg} (pseudopotential generation) job code in the
+Apart from the \texttt{pg} (pseudopotential generation) job code in the
 first line, there are two extra lines:
 
 \begin{itemize}
 \item Second line:
 
 Flavor and radius at which to compute logarithmic
-derivatives for test purposes.
+derivatives for test purposes.  The present code reads only the flavor,
+the radius is ignored (the radius of the logarithmic derivatives is asked by
+\texttt{plot\_ln\_show}, Section~\ref{sec:run-show-ln}).
 
-The flavor can be one of :
+The flavor can only be at this moment:
 \begin{tabular}{ll}
 	tm2	&Improved Troullier-Martins\\
 \end{tabular}
 
 (format 8x, a3, f9.3)
+old flavors are still read but the code reverts always to \texttt{tm2}.
 
 \item The last line (before the blank line) specifies, as in \textsc{SIESTA}
 and the old versions of the code:
@@ -1734,7 +1763,7 @@ so that there is no possible confusion).
 (format 4f10.5)
 
 \item Two extra fields (2f10.5) which are relevant only if partial
-core corrections are used (see Sect~\ref{sec:cc}).  If they are zero
+core corrections are used (see Sect.~\ref{sec:cc}).  If they are zero
 or blank default values are used.
 
 \item In the most recent versions of the code an extra field (f10.5) is used
@@ -1743,7 +1772,7 @@ for the definition of the matching radius of the partial core kinetic energy den
 \end{itemize}
 
 The fields are read in fixed columns: the core radii in columns 1--40,
-{\tt rcore\_flag} in columns 41--50, $r_{pc}$ in 51--60 and the kinetic energy
+\texttt{rcore\_flag} in columns 41--50, $r_{pc}$ in 51--60 and the kinetic energy
 density flag in 61--70.  Any of the last three can be left blank.
 Versions of the code from 2021 to 2026 wrote these three numbers in columns 51--80
 (with columns 41--50 blank); such files should be edited to move them ten columns
@@ -1751,7 +1780,7 @@ to the left.
 
 \end{itemize}
 
-In the {\tt tm2} example above, only $s$ ,$p$, and $d$ $r_c$'s are
+In the \texttt{tm2} example above, only $s$, $p$, and $d$ $r_c$'s are
 given. Here is an example for Silicon in which we are only interested
 in the $s$ and $p$ channels for our pseudopotential:
 
@@ -1971,7 +2000,7 @@ The integrals are calculated with the 8-point closed Newton-Cotes formula in the
 where the grid spacing is smaller than $0.1/q_\text{max}$, and beyond that radius on a
 uniform grid with spacing $0.1/q_\text{max}$, with the function interpolated by cubic splines.
 
-\section{What is a ``good'' pseudopotential.}
+\section{What is a ``good'' pseudopotential?}
 \label{sec:building}
 
 
@@ -1980,34 +2009,35 @@ uniform grid with spacing $0.1/q_\text{max}$, with the function interpolated by 
 
 In electronic structure methods, there is always a compromise
 between numerical accuracy and computational speed.
-For small crystals or large budgets, high numerical accuracy is the affordable.
-For publication quality data, numrical accuracy is desirable.
+For small crystals or large budgets, high numerical accuracy is affordable.
+For publication quality data, numerical accuracy is desirable.
 But for exploratory work or complicated systems, one can relax
 the numerical accuracy without throwing away the underlying physics,
 as numerical accuracy (results close to the true results of the model)
 is quite distinct from physical accuracy (how close the model is to reality).
 
 The compromise between numerical accuracy and speed with the pseudopotentials
-generated by this package and plane-wave basis sets depend on
-how hard or soft it is\footnote{In the early pseudopotential literature
-an hard pseudopotential was one that diverged or was strongly repulsive at the origin.
-For that definition all the pseudopotentials generated with the present package are soft.}.
+generated by this package and plane-wave basis sets depends on
+how hard or soft the pseudopotential is\footnote{In the early pseudopotential literature
+a hard pseudopotential was one that diverged or was strongly repulsive at the origin.
+According to that definition all the pseudopotentials generated with the present package are soft.}.
 To give an example let us look at the two tested pseudopotentials for carbon with the labels
-HARD (core radius 1.1 bohr) and SOFT (core radius 1.5 bohr) generated as descrbed in section~\ref{sec:run-all}.
-On the left pannel of Figure~\ref{fig:conv_soft} the convergence of the total energy
+HARD (core radius 1.1~bohr) and SOFT (core radius 1.5~bohr) generated as described in Section~\ref{sec:run-all}.
+On the left panel of Figure~\ref{fig:conv_soft} the convergence of the total energy
 with plane-wave cutoff in a semi-logarithmic plot is shown to be quite fast.  The SOFT pseudopotential
 converges much faster.  The calculations were done for diamond at fixed lattice constant.
 The figure shows results with LDA and the PBE GGA and with and without
-the ``dual approximation''\footnote{In the dual approximation, Phys.\ Rev.\ B 37, 6134 (1988), the
-expansion of the potential in the FFT grid is carried on a smaller grid.}.
-While for LDA that approximation is excellent, the difference is barely visible on the plot,
-it is quite poor for the PBE GGA.  In the right pannel of Figure~\ref{fig:conv_soft} the convergence of the
+the ``dual approximation''\footnote{In the dual approximation (J.\ L.\ Martins and M.\ L.\ Cohen,
+Phys.\ Rev.\ B 37, 6134 (1988), https://doi.org/10.1103/PhysRevB.37.6134) the expansion of the potential is carried out on a smaller FFT grid.}.
+While for LDA that approximation is excellent (the difference is barely visible on the plot),
+it is quite poor for the PBE GGA.  In the right panel of Figure~\ref{fig:conv_soft} the convergence of the
 pressure is shown as a function of plane-wave cutoff energy, also in a semi-logarithmic plot.
 Pressure is not a variational quantity, so the convergence is noisier, but is also
 quite fast.  To obtain a convergence within 1~GPa of the fully converged value one needs
 a cutoff of about 30~Ha with the SOFT pseudopotential and 50 to 60~Ha for
-the HARD pseudopotential.  Knowing that the computing time can scale with the power X
-of the energy cutoff, that means potential huge savings in computing time.
+the HARD pseudopotential.  As the number of plane-waves grows as $E_\text{max}^{3/2}$,
+and the computing time at least as fast, that means large savings in computing time
+(2.5 times fewer plane-waves at 30~Ha than at 55~Ha).
 
 
 %-----------------------------------------------------------------------
@@ -2015,7 +2045,7 @@ of the energy cutoff, that means potential huge savings in computing time.
 \centering
 \includegraphics[width=1.0\columnwidth]{conv_soft}
 \caption{
-The convergence of total energy (left) and pressure as a function of plane-wave energy cutoff
+The convergence of total energy (left) and pressure (right) as a function of plane-wave energy cutoff
 is shown for LDA and PBE GGA functionals and two pseudopotentials, HARD and SOFT.
 The results are also shown with and without the ``dual approximation''.
 This semi-logarithmic plot shows that the convergence is quite fast.
@@ -2027,25 +2057,25 @@ While for LDA the ``dual approximation'' is excellent, for PBE GGA that approxim
 %-----------------------------------------------------------------------
 
 The pseudopotential is an approximation of all-electron calculations, so we compare in
-Table~\ref{tab:diamond-eos} the equilibrium lattice constants and Bulk modulus
-of diamond calculated with different pseudopotentials with an LAPW calculalation
+Table~\ref{tab:diamond-eos} the equilibrium lattice constants and bulk modulus
+of diamond calculated with different pseudopotentials with an LAPW calculation
 with the \textsc{Fleur} code\footnote{\texttt{https://www.flapw.de}}.
-Fot the HARD pseudopotential the results for the lattice constant are within a
+For the HARD pseudopotential the results for the lattice constant are within a
 fraction of a tenth of a percent of the LAPW result, and just a few tenths
-of a percent for the Bulk modulus.  The SOFT pseudopotential converges
-to slight different values, but much faster.  Comparing LDA with PBE-GGA
+of a percent for the bulk modulus.  The SOFT pseudopotential converges
+to slightly different values, but much faster.  Comparing LDA with PBE-GGA
 the difference in lattice constants is 1.06~\%, and the difference in
 bulk modulus is about 7~\%, larger than the differences observed
 in the table, and more than an order of magnitude larger than the differences
 between LAPW and the HARD pseudopotential.
 The experimental values for the lattice constant and bulk modulus of diamond are
-3.5668~bohr and 442~Gpa, so the differences between the two functionals and experiment
-is also larger than the differences seen in the table.
+3.5668~\AA\ (6.740~bohr) and 442~GPa, so the differences between the two functionals and experiment
+are also much larger than the differences between the HARD pseudopotential and LAPW.
 
 %-----------------------------------------------------------------------
 \begin{table}[htb]
 \centering
-\begin{tabular}{llrcrrrrr}
+\begin{tabular}{llrcrrrr}
 \hline
     &                 & $E_\text{max}$ (Ha) & Dual & $a_0$ (bohr) & $\Delta a/a$ (\%) & $B_0$ (GPa) & $\Delta B_0/B_0$ (\%) \\
 \hline
@@ -2072,20 +2102,20 @@ and 1.12\% with \texttt{SOFT}.}
 %-----------------------------------------------------------------------
 
 The comparison of the diamond bands calculated with the HARD pseudopotential with the bands from two LAPW codes
-shown if Fig.~\ref{fig:bands_LDA} demonstrates again the high agreement between
+shown in Fig.~\ref{fig:bands_LDA} demonstrates again the high agreement between
 pseudopotential and all-electron codes.  To be able to see the differences one has to
 change from the eV to the meV scale.
 In Table~\ref{tab:diamond-bands} the energies of the high symmetry points
 of the diamond band structure calculated with the \textsc{Fleur} code
-ar shown along the deviations from those values from the pseudopotential
-calculations.
+are shown along with the deviations of the pseudopotential calculations
+from those values.
 For the bands at the top of the valence band and bottom of the conduction band the
-deviations are a few meV for the HARD pseudopotential, for the SOFT pseudopotential
-the deviations are larger but within a tenth of an eV.
+deviations are at most 13~meV for the HARD pseudopotential; for the SOFT pseudopotential
+the deviations are larger, up to about a tenth of an eV.
 The difference between the LDA and PBE GGA bands is a few tenths of an eV.
 The experimental values for the direct and indirect band gap of diamond
-are 6.5 and 5.5 eV respectively, so the eeror with respect to experiment
-is of the oreder of 1~eV to 1.5~eV.
+are 7.3 and 5.48 eV respectively, so the error with respect to experiment
+is of the order of 1~eV to 1.5~eV.
 
 
 %-----------------------------------------------------------------------
@@ -2094,7 +2124,7 @@ is of the oreder of 1~eV to 1.5~eV.
 \includegraphics[width=0.6\columnwidth]{bands_LDA}
 \caption{
 The electron bands of diamond calculated with the HARD pseudopotential are compared with
-the bands from two different LAPW codes.  Only for higher enegy scattering states a small
+the bands from two different LAPW codes.  Only for higher energy scattering states a small
 difference is observed.
 }
 \label{fig:bands_LDA}
@@ -2139,28 +2169,34 @@ approximation.}
 %-----------------------------------------------------------------------
 
 There is a limit on how soft one can make a pseudopotential.  In Fig.~\ref{fig:eos_bands_bad} we compare a pseudopotential that
-is too soft ($r_c=2.0$) and a pseudopotential that is too hard ($r_c=0.8$) with the tested SOFT and HARD pseudopotentials.
+is too soft ($r_c=2.0$~bohr) and a pseudopotential that is too hard ($r_c=0.8$~bohr) with the tested SOFT and HARD pseudopotentials.
 While the too soft pseudopotential is already converged in pressure at a plane wave cutoff energy of 20~Ha,
 it is clear from the size of the blue bars in the figure that it has errors much larger than
 the others.  The main reason is that the core radius is larger than half the interatomic
-distance between carbon atoms in diamond, and therefore the core regions overlap.
-One should be aware that the core radius has different definitions id different pseudopotential recipes.
+distance between carbon atoms in diamond (1.45~bohr), and therefore the core regions overlap.
+The core radius of the SOFT pseudopotential, 1.5~bohr, is also slightly larger than that distance.
+One should be aware that the core radius has different definitions in different pseudopotential recipes.
 In the present case the wavefunctions and derivatives are matched at the core radius, and therefore
 the true wave-function and the pseudo wave-function are still very similar for a small distance inside the
 core radius as can be seen in Fig.~\ref{fig:too_hard}.  For carbon the triple bond is much
 shorter than the diamond single bond, so extra care must be taken.
-However the Fig.~\ref{fig:eos_bands_bad} shows that the too soft pseudopotential is not
+However, Fig.~\ref{fig:eos_bands_bad} shows that the too soft pseudopotential is not
 completely wrong, the equilibrium lattice constant is 6.80~bohr, 1.8\% from the LAPW value,
-and it has a very large Bulk modulus, 431~GPa, 7\% from the LAPW value,
+and it has a very large bulk modulus, 431~GPa, 7\% from the LAPW value,
 so it still looks like diamond.
 
 %-----------------------------------------------------------------------
 \begin{figure}[htb]
 \centering
 \includegraphics[width=0.95\columnwidth]{eos_bands_bad}
-\caption{Diamond, LDA: errors relative to the all-electron Fleur results for the tested C HARD and C SOFT pseudopotentials, a too hard one (rc = 0.8 bohr, s and p) and a
-too soft one (rc = 2.0 bohr, s and p); the numbers under the bars are the plane-wave cutoffs in Ha. (a) Lattice constant from the minimum of E(V) (bars) and from P
-= 0 (circles), and bulk modulus (hatched, divided by 10). (b) Band energies at a = 6.7283 bohr with the valence band maximum aligned
+\caption{Diamond, LDA: errors relative to the all-electron Fleur results for
+the tested C HARD and C SOFT pseudopotentials,
+a too hard one ($r_c = 0.8$~bohr, $s$ and $p$) and a
+too soft one ($r_c = 2.0$~bohr, $s$ and $p$);
+the numbers under the bars are the plane-wave cutoffs in Ha.
+(a) Lattice constant from the minimum of $E(V)$ (bars) and from $P
+= 0$ (circles), and bulk modulus (hatched, divided by 10).
+(b) Band energies at $a = 6.7283$~bohr with the valence band maximum aligned.
 }
 \label{fig:eos_bands_bad}
 \end{figure}
@@ -2168,30 +2204,35 @@ too soft one (rc = 2.0 bohr, s and p); the numbers under the bars are the plane-
 
 The outermost node of the wave-function is a hard limit on how much one can reduce the value of the core radius with a
 recipe where the pseudo and true wave-functions are identical outside the core radius.
-But well before that, the quality of the quality of the pseudopotential stops improving with
-smaller shorter core radii.
-In Fig.~\ref{eos_bands_bad} one can see that the numerical accuracy of the pseudopotential with a core radius $r_c = 0.8$ is not
-better than with a core radius of $r_c = 1.1$ (the \texttt{HARD} pseudopotential).  With a core radius of $r_c = 0.6$ the deviation with respect to
-LAPW for the lattice constant is about 4 times larger than for those other core radii, and that pseudopotential needs about
-40 times the number of plane-waves of the \texttt{HARD} pseudopotential to converge.  So there is a moment where there is no gain or even
-a reduction in accuracy in having smaller core radii, and smaller core radii have a much greater computational cost.
+But well before that, the quality of the pseudopotential stops improving with
+smaller core radii.
+In Fig.~\ref{fig:eos_bands_bad} one can see that the numerical accuracy of the pseudopotential with a core radius $r_c = 0.8$ is not
+better than with a core radius of $r_c = 1.1$ (the \texttt{HARD} pseudopotential).
+With a core radius of $r_c = 0.6$ the deviation with respect to
+LAPW for the lattice constant is about 4 times larger than for those other core radii,
+and that pseudopotential needs about
+40 times the number of plane-waves of the \texttt{HARD} pseudopotential to converge.
+So below some core radius there is no gain, or even a loss, of accuracy,
+while the computational cost keeps growing quickly.
 
 It is easy to identify a pseudopotential that is becoming too hard.  Looking at the pseudo wave-functions in
-Fig.~\ref{fig:too_hard} for the pseudopotential wuth $r_c = 0.8$~bohr, one notices a ``bump'' in the $s$ pseudo wave-function near the origin,
-with changes of sign in the curvature of $rR(R)$.  Those have to be present as a consequence of the norm conservation
+Fig.~\ref{fig:too_hard} for the pseudopotential with $r_c = 0.8$~bohr, one notices a ``bump'' in the $s$ pseudo wave-function near the origin,
+with changes of sign in the curvature of $rR(r)$.  Those have to be present as a consequence of the norm conservation
 and the absence of nodes in the pseudo wave-function when the core radius approaches the outermost node of the
-true wavefunction, at $r \simeq 0.38$ in the present case.  The $p$ wave-function does not have a node,
+true wavefunction, at $r \simeq 0.38$~bohr in the present case.  The $p$ wave-function does not have a node,
 so the ``bump'' is not observed in the $p$ pseudo wave-function.  The $s$ pseudopotential has a strongly repulsive
-barrier inside the core radius.  This barrier
+barrier inside the core radius.  This barrier, a narrow steep feature,
+is what makes the pseudopotential hard, that is, slow to converge
+with the plane-wave cutoff.
 
 %-----------------------------------------------------------------------
 \begin{figure}[htb]
 \centering
 \includegraphics[width=0.95\columnwidth]{toohard_wf_pot}
 \caption{The wave-functions and pseudopotentials are plotted for a carbon pseudopotential that
-is too hard (rc = 0.8 bohr, $s$ and $p$).  The core radius is indicated by a vertical dot-dashed line.
+is too hard ($r_c = 0.8$~bohr, $s$ and $p$).  The core radius is indicated by a vertical dot-dashed line.
 (a) The $s$ pseudo wave-function shows a ``bump''
-below 0.5~bohr from what would be expected from a smooth wavefunction.
+below 0.5~bohr that a smooth wave-function would not have.
 (b)  The $s$ pseudopotential has a strong repulsive barrier inside the core radius.
 Both are signs that the pseudopotential is too hard.
 }
@@ -2201,13 +2242,14 @@ Both are signs that the pseudopotential is too hard.
 
 The compromise in the choice of core radii can be seen in Fig.~\ref{fig:rc_scan},
 where the relative error in the lattice constant and bulk modulus between
-the pseudopotential and \texttt{elk}-LAPW for a LDA calculation of diamond
+the pseudopotential and \texttt{elk}-LAPW for an LDA calculation of diamond
 are plotted as a function of the core radius.  The lattice constant is a key quantity
 as all others depend on its value, so the compromise of the tested
 pseudopotential for carbon is close to the best case, slightly to the side
 that speeds convergence.  Another point that is relevant for carbon
-is that the carbon--carbon distance in acethylene is 2.27~bohr, so a larger
-core radius would be doubtfull for triple bonds.
+is that the carbon--carbon distance in acetylene is 2.27~bohr,
+half of it 1.14~bohr, so a larger
+core radius would be doubtful for triple bonds.
 
 
 %-----------------------------------------------------------------------
@@ -2215,9 +2257,11 @@ core radius would be doubtfull for triple bonds.
 \centering
 \includegraphics[width=0.95\columnwidth]{rc_scan}
 \caption{The relative error in the lattice constant and bulk modulus between
-the pseudopotential and \texttt{elk}-LAPW for a LDA calculation of diamond
-are plotted as a function of the core radius.  The radius is 1.1~bohr
+the pseudopotential and \texttt{elk}-LAPW for an LDA calculation of diamond
+are plotted as a function of the core radius.  The same radius is used
 for the $s$, $p$ and $d$ channels and the $d$ channel is the local pseudopotential.
+The circle marks the \texttt{HARD} pseudopotential (1.1~bohr) and the vertical line
+half of the bond length.
 }
 \label{fig:rc_scan}
 \end{figure}

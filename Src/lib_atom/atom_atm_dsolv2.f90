@@ -4,11 +4,12 @@
 !>  difrel to integrate the Dirac equation.
 !>  The energy level from the previous iteration or atom_atm_dsolv1
 !>  is used as initial guess, and it must therefore be reasonably
-!>  accurate.
+!>  accurate.  An empty orbital with a fixed energy evi (third number
+!>  of its line in atom.dat) is integrated at that energy.
 !>
 !>  \author       Sverre Froyen, Jose Luis Martins, Emmi Gareis
-!>  \version      6.1.0
-!>  \date         1980s, 6 January 2026.
+!>  \version      6.2.1
+!>  \date         1980s, 6 January 2026, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
   subroutine atom_atm_dsolv2(iter, iconv, ispp, ifcore,                  &
@@ -24,6 +25,7 @@
 ! Bug in the calculation of core charge for relativistic calculation squashed by Emmi Gareis. 2025.
 ! calculation of tau implemented by Emmi Gareis moved to a separete subroutine, 6 January 2026. JLM
 ! ifail instead of stop if a wave-function is not found. 8 November 2026. claude+JLM
+! fixed orbital energy evi also in the relativistic case. 30 November 2026. claude+JLM
 
   implicit none
 
@@ -192,8 +194,9 @@
         else
 
           call atom_atm_difrel_one(nr, r, drdi, v, ar, br,               &
-              lo(i), iso(i), znuc, vzero, ev(i), revi, nrevi, iflag,     &
+              lo(i), iso(i), znuc, vzero, evi(i), revi, nrevi, iflag,    &
               iowrite, mxdnr)
+          ev(i) = evi(i)
 
         endif
 

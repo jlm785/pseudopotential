@@ -321,7 +321,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
 !ccccc
 ! mmga
 
-  write(iowrite,*) '... CALCULATING LOGARITMIC DERIVATIVES ... '
+  write(iowrite,*) '... CALCULATING LOGARITHMIC DERIVATIVES ... '
   write(iowrite,*)
 
 ! mmga
