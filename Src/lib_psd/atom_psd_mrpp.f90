@@ -1,9 +1,11 @@
-!>  generates a pseudopotential using the
-!>  scheme of J. L. Martins, C. L. Reis and J. Pacheco
+!>  generates a multiple reference pseudopotential (MRPP), for two
+!>  valence orbitals with the same angular momentum, using the scheme of
+!>  C. L. Reis, J. M. Pacheco and J. L. Martins,
+!>  Phys. Rev. B 68, 155111 (2003), https://doi.org/10.1103/PhysRevB.68.155111
 !>
 !>  \author       Carlos Loia Reis, Jose Luis Martins
-!>  \version      6.0.7
-!>  \date         1 November 2021, 19 November 2021.
+!>  \version      6.2.1
+!>  \date         1 November 2021, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
@@ -12,6 +14,7 @@ subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
       rpsi_ae, br_ae, rpsi_ps, vscr,                                     &
       iowrite, mxdnr)
 
+! reference to the published paper. 30 November 2026. claude+JLM
 
  implicit none
 

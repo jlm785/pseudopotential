@@ -1,10 +1,12 @@
 !>  Solves the equations of the
-!>  improved scheme of N. Troullier and J. L. Martins
+!>  multiple reference pseudopotential (MRPP) scheme of
+!>  C. L. Reis, J. M. Pacheco and J. L. Martins,
+!>  Phys. Rev. B 68, 155111 (2003), https://doi.org/10.1103/PhysRevB.68.155111
 !>  using a reverse communication interface
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.0.8
-!>  \date         4 November 2021. 19 May 2022.
+!>  \version      6.2.1
+!>  \date         4 November 2021, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
@@ -13,6 +15,7 @@ subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
 
 ! extracted from the atom_psd_tm2 code. 29 October 2021. JLM
 ! deallocation, 19 May 2022. JLM
+! reference to the published paper. 30 November 2026. claude+JLM
 
   implicit none
 

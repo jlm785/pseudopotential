@@ -1,9 +1,11 @@
 !>  Calculates the error and jacobian of the equations of the
-!>  improved scheme of N. Troullier and J. L. Martins
+!>  multiple reference pseudopotential (MRPP) scheme of
+!>  C. L. Reis, J. M. Pacheco and J. L. Martins,
+!>  Phys. Rev. B 68, 155111 (2003), https://doi.org/10.1103/PhysRevB.68.155111
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
-!>  \version      6.0.6
-!>  \date         3 November 2021.
+!>  \version      6.2.1
+!>  \date         3 November 2021, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
@@ -11,6 +13,7 @@ subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
       errsq, fvec, xj,                                                   &
       iowrite, mxdnr)
 
+! reference to the published paper. 30 November 2026. claude+JLM
 
  implicit none
 

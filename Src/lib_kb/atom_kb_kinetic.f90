@@ -1,8 +1,8 @@
 !>  Calculates the kinetic energies of orbitals and suggests cutoff
 !>
 !>  \author       J.L.Martins
-!>  \version      6.0.5
-!>  \date         28 September 2021.
+!>  \version      6.2.1
+!>  \date         28 September 2021, 30 November 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_kinetic(npot, lo, zo, irel, nr, r, drdi,              &
@@ -11,6 +11,7 @@ subroutine atom_kb_kinetic(npot, lo, zo, irel, nr, r, drdi,              &
 
 ! adapted from atom_kb_pot_four 28 September 2021. JLM
 ! warning for kinetic. 22 October 2021. JLM
+! average (j = 0) not added in the relativistic case (double counting). 30 November 2026. claude+JLM
 
 
   implicit none
@@ -159,7 +160,10 @@ subroutine atom_kb_kinetic(npot, lo, zo, irel, nr, r, drdi,              &
         write(6,*)
       endif
 
-      if(j == 0) then
+!     in the relativistic case the j = l +- 1/2 wave-functions carry the
+!     occupation, and the average (j = 0) is not added
+
+      if(jmax == 0) then
         do k = 0,nqbas
           ektot(k) = ektot(k) + zo(l+1)*ans(k)
         enddo
@@ -167,7 +171,7 @@ subroutine atom_kb_kinetic(npot, lo, zo, irel, nr, r, drdi,              &
         do k = 0,nqbas
           ektot(k) = ektot(k) + (l+1)*zo(l+1)*ans(k) / ((2*l+1)*ONE)
         enddo
-      else
+      elseif(j == -1) then
         do k = 0,nqbas
           ektot(k) = ektot(k) + l*zo(l+1)*ans(k) / ((2*l+1)*ONE)
         enddo
