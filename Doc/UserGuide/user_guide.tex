@@ -900,8 +900,8 @@ Si pseudopotential generation using the Improved Troullier and Martins method
 
  truncated core kinetic energy =     63.31
 \end{verbatim}
-it will then list the characteristics of the pseudo-wave-functions, as for the
-all-electron orbitals (the pseudo-wave-functions have no nodes, so they are labelled
+it will then list the characteristics of the pseudo wave-functions, as for the
+all-electron orbitals (the pseudo wave-functions have no nodes, so they are labelled
 1s, 2p, 3d),
 \begin{verbatim}
 n = 1  l = 0  s = 0.0
@@ -945,7 +945,7 @@ The core radii are moved to a point of the radial grid, so the 1.80~bohr of
  p    -6.064    -6.064     0.000
  d   -15.757   -15.757     0.000
 \end{verbatim}
-Next it will show the eigenvalue, kinetic energy and bare potential energy of the pseudo-wavefunctions,
+Next it will show the eigenvalue, kinetic energy and bare potential energy of the pseudo wave-functions,
 \begin{verbatim}
 Si output data for orbitals
  ----------------------------
@@ -1001,7 +1001,7 @@ observe the pseudopotential and respective Fourier transforms by running
 The program will read by default \texttt{plot.dat}, but will ask first if the user wants another file.
 If gnuplot is installed, it will show in a new window the plots for
 \begin{itemize}
-   \item Pseudo-wavefunctions compared with true wave-functions (scattering states are not plotted);
+   \item Pseudo wave-functions compared with true wave-functions (scattering states are not plotted);
    \item Fourier transforms of the pseudo wave-functions;
    \item The pseudopotentials compared with the ionic $Z_\text{val}/r$ potential in Rydberg;
    \item The pseudopotentials and one of the centrifugal potentials as an option;
@@ -1161,7 +1161,7 @@ but for phonon calculations the ``pressure'' cutoff should be increased.
 
 The code will next
 show the ratio $\int u_l^2\, \delta V_l\, dr / \int u_l^2\, |\delta V_l|\, dr$,
-where $u_l = r \psi_l$ is the pseudo-wave-function and $\delta V_l = V_l - V_\text{local}$
+where $u_l = r \psi_l$ is the pseudo wave-function and $\delta V_l = V_l - V_\text{local}$
 the difference between the semi-local and local pseudopotentials.
 \begin{verbatim}
    ratio for l=   0          is      -1.0000
@@ -1239,7 +1239,7 @@ The program will read by default the \texttt{plot{\_}kb.dat} file but first asks
 Read first in Section~\ref{sec:run-show} about the questions asked by the program as they are quite similar.
 The program will show
 \begin{itemize}
-   \item The comparison of the pseudo-wave-functions and basis functions (one for each angular momentum);
+   \item The comparison of the pseudo wave-functions and basis functions (one for each angular momentum);
    \item The local pseudopotential;
    \item The KB projectors in real space;
    \item The Fourier transforms of the KB projectors;
@@ -1386,10 +1386,53 @@ pseudopotential in KB form, for silicon
 \end{verbatim}
 Discrepancies of a few hundredths of an eV are to be expected; anything larger
 may indicate a bad pseudopotential.  Expect larger discrepancies for
-transition metals.  Always check how these values compare with experiment.
+transition metals, lanthanides and actinides.  Always check how these values compare with experiment.
 If the differences between the pseudopotential and all-electron
 values are smaller than the differences between the values from a given exchange and correlation
 functional with respect to experiment, then the pseudopotential is a good approximation.
+
+%-----------------------------------------------------------------------
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.95\columnwidth]{transfer_lda}
+\caption{Errors of the KB pseudopotential with respect to the all-electron calculation,
+$E_\text{KB} - E_\text{AE}$, for (a) the first ionization energy and (b) the first excitation
+energy of the atom, for the default LDA pseudopotentials of the validation
+(Section~\ref{sec:valid}).  The colors distinguish the main group elements,
+the transition metals (groups 3 to 12, including Lu and Lr) and the lanthanides and actinides
+(La to Yb and Ac to No).  The black dots are the errors of the semi-local pseudopotential.
+The largest errors are labeled with the element and the orbitals involved, and the median
+of the absolute errors of each group is given above each panel.  The thin vertical lines
+separate the periods of the periodic table.  H, He and Ne have no excitation energy in the test.}
+\label{fig:transfer}
+\end{figure}
+%-----------------------------------------------------------------------
+
+Figure~\ref{fig:transfer} shows the result of these tests for the default LDA
+pseudopotentials of all the elements of the validation (Section~\ref{sec:valid}).
+For each element it shows the error of the KB pseudopotential for the first ionization energy,
+the lowest of the ionization energies in the list, and for the first excitation energy,
+the lowest of the excitation energies.  For the main group elements the median error
+is 5~meV for the ionization and 6~meV for the excitation energies.  The ionization
+energies of the transition metals, lanthanides and actinides are almost as good
+(median errors of 7 and 10~meV), but most of their first excitations move an electron
+into or out of the $d$ or $f$ shell (for example $4s \to 3d$ in iron),
+and the median errors grow to 43~meV for the transition metals and 55~meV for the lanthanides
+and actinides.  The errors are about 0.1~eV in the $3d$ series, and between 0.2 and 0.45~eV
+for some excitations involving the $f$ shell (Pr, Gd and Th).
+Transferability is therefore better for the main group elements.
+The black dots show that about half of the error of the transition metals, lanthanides
+and actinides comes from the KB transformation, as the semi-local pseudopotential has
+smaller errors.  The extreme case is neptunium to americium, with errors of the
+semi-local pseudopotential below 35~meV and of the KB pseudopotential between 150 and 190~meV.
+For the case of neptunium changing the choice of the local pseudopotential from the maximum
+to the $s$ channel reduces the error of the KB pseudopotential to $0.024$~eV, the same
+as for the semi-local form.
+A few large errors are already present in the semi-local pseudopotential, for example
+in the ionization energies of francium ($7s$, $-0.23$~eV). For this case
+using the partial core correction would lower the error to $-0.046$~eV.
+These two examples show how this test can be used to improve the transferability
+of the pseudopotential.
 
 
 
@@ -1722,7 +1765,7 @@ For a {\bf pseudopotential generation run}, in addition to the
 electronic configuration chosen for the generation of the
 pseudopotentials (which is input in the same manner as above), one has
 to specify the ``flavor'' (generation scheme) and the set of core
-radii $r_c$ for the construction of the pseudowavefunction. Here is an
+radii $r_c$ for the construction of the pseudo wave-function. Here is an
 example for Si using the Troullier-Martins scheme:
 
 \begin{verbatim}
@@ -1766,7 +1809,7 @@ but the code always uses \texttt{tm2}; any other value stops the program.
 If two valence orbitals have the same angular momentum (for example a semicore
 and a valence state), the pseudopotential of that channel is constructed with the
 multiple reference pseudopotential (MRPP) scheme\footnote{C.~L.~Reis, J.~M.~Pacheco and
-J.~L.~Martins, Phys.\ Rev.\ B 68, 155111 (2003),
+J.~L.~Martins, Phys.\ Rev.\ B 68, 155111 (2003),\newline
 https://doi.org/10.1103/PhysRevB.68.155111.}.
 
 \item The last line (before the blank line) specifies, as in \textsc{SIESTA}
@@ -2048,7 +2091,7 @@ with plane-wave cutoff in a semi-logarithmic plot is shown to be quite fast.  Th
 converges much faster.  The calculations were done for diamond at fixed lattice constant.
 The figure shows results with LDA and the PBE GGA and with and without
 the ``dual approximation''\footnote{In the dual approximation (J.\ L.\ Martins and M.\ L.\ Cohen,
-Phys.\ Rev.\ B 37, 6134 (1988), https://doi.org/10.1103/PhysRevB.37.6134) the expansion of the potential is carried out on a smaller FFT grid.}.
+Phys.\ Rev.\ B 37, 6134 (1988),\newline https://doi.org/10.1103/PhysRevB.37.6134) the expansion of the potential is carried out on a smaller FFT grid.}.
 While for LDA that approximation is excellent (the difference is barely visible on the plot),
 it is quite poor for the PBE GGA.  In the right panel of Figure~\ref{fig:conv_soft} the convergence of the
 pressure is shown as a function of plane-wave cutoff energy, also in a semi-logarithmic plot.
@@ -2201,10 +2244,10 @@ the others.  The main reason is that the core radius is larger than half the int
 distance between carbon atoms in diamond (half the bond length is 1.45~bohr), and therefore the core regions overlap.
 The core radii of the SOFT pseudopotential, 1.50 and 1.54~bohr, are also slightly larger than 1.45~bohr.
 One should be aware that the core radius has different definitions in different pseudopotential recipes.
-In the present case the wavefunctions and derivatives are matched at the core radius, and therefore
+In the present case the wave-functions and derivatives are matched at the core radius, and therefore
 the true wave-function and the pseudo wave-function are still very similar for a small distance inside the
-core radius as can be seen in Fig.~\ref{fig:too_hard} so the core radius being
-slightly larger than half a bond length is not a major problem.
+core radius, as can be seen in Fig.~\ref{fig:too_hard}.  This is why a core radius
+slightly larger than half the bond length is not a major problem.
 For carbon the triple bond is much
 shorter than the diamond single bond, so extra care must be taken.
 However, Fig.~\ref{fig:eos_bands_bad} shows that the too soft pseudopotential is not
@@ -2246,7 +2289,7 @@ It is easy to identify a pseudopotential that is becoming too hard.  Looking at 
 Fig.~\ref{fig:too_hard} for the pseudopotential with $r_c = 0.8$~bohr, one notices a ``bump'' in the $s$ pseudo wave-function near the origin,
 with changes of sign in the curvature of $rR(r)$.  Those have to be present as a consequence of the norm conservation
 and the absence of nodes in the pseudo wave-function when the core radius approaches the outermost node of the
-true wavefunction, at $r \simeq 0.38$~bohr in the present case.  The $p$ wave-function does not have a node,
+true wave-function, at $r \simeq 0.38$~bohr in the present case.  The $p$ wave-function does not have a node,
 so the ``bump'' is not observed in the $p$ pseudo wave-function.  The $s$ pseudopotential has a strongly repulsive
 barrier inside the core radius.  This barrier, a narrow steep feature,
 is what makes the pseudopotential hard, that is, slow to converge

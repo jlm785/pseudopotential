@@ -428,9 +428,9 @@ subroutine atom_atm_scf(etotal, ifail,                                   &
          tauc_total(j) = tauc_total(j) + tau(j,i)
         !tauc_total(j) = tauc_total(j) + ((zo(i)/2))*tau(j,i)
         ! zo(i)/2 corresponds to spurious factor (j+1/2) (zo(i) is 2j+1) (not needed!! is already tackled by Unsöld relation)
-        if (j==1) then
-          write(iowrite,*) 'occupation', i, ' is ', zo(i)
-        endif
+!dbg         if (j==1) then
+!dbg           write(iowrite,*) 'occupation', i, ' is ', zo(i)
+!dbg         endif
       enddo
     enddo
   else
@@ -438,9 +438,9 @@ subroutine atom_atm_scf(etotal, ifail,                                   &
       do i =1,ncore
         tauc_total(j) = tauc_total(j) + (zo(i)/(2*lo(i)+1))*tau(j,i)
         ! zo(i)/(2*lo(i)+1) corresponds to spin occupation without m_l multiplicity
-        if (j==1) then
-          write(iowrite,*) 'occupation', i, ' is ', zo(i)
-        endif
+!dbg         if (j==1) then
+!dbg           write(iowrite,*) 'occupation', i, ' is ', zo(i)
+!dbg         endif
       enddo
     enddo
   endif
