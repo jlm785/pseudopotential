@@ -2,7 +2,7 @@
  *
  * \section intro_sec Introduction
  *
- * This is a modernized version of a old code that generates and tests pseudopotentials to be
+ * This is a modernized version of an old code that generates and tests pseudopotentials to be
  * used in electronic structure theory calculations.
  *
  * The original code was written by Sverre Froyen at the University of California Berkeley. 
@@ -15,7 +15,7 @@
  * wrote new plotting packages.  GGA were introduced by Carlos Balbas and José Soler in a collaboration
  * with the SIESTA code.
  *
- * The present code is a "translation" from old FORTRAN (Fortran 70) to modern Fortran (90 -> present)
+ * The present code is a "translation" from old FORTRAN (FORTRAN 77) to modern Fortran (90 -> present)
  * with detailed documentation by José Luís Martins, with the following main enhancements:
  *
  * A basis of SIESTA-like atomic orbitals is generated.

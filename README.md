@@ -37,7 +37,7 @@ The code is self-contained, it only needs a Fortran compiler.  `gnuplot` is used
     mkdir WORK; cd WORK
     ../Src/atom_all_gfortran.exe Si        # the suffix is the compiler of make.inc, in this case gfortran
 
-`atom_all` writes a default input file `atom.dat` for the element, generates the pseudopotential, tests it and writes all the files above.  If the element has tested pseudopotentials (for now only carbon, `HARD` and `SOFT`) the default is the first one, otherwise the parameters are an educated guess from the old tables, and the program says which.  Optional further arguments, in any order, choose a tested pseudopotential (`HARD`, `SOFT`, or `NONE` for the old tables), the exchange and correlation functional (`xcLDA`, the default, or `xcGGA` for PBE), the partial core correction (yes/no) and the basis set (SZ/DZ/DZP), for example `atom_all.exe C HARD xcGGA`.  The same steps can be run one at a time (`atom`, `psd_gen`, `kb_conv`, `atom_test`, `kb_test` and the plotting programs) to change the parameters interactively.
+`atom_all` writes a default input file `atom.dat` for the element, generates the pseudopotential, tests it and writes all the files above.  If the element has tested pseudopotentials (for now carbon, silicon and germanium, `HARD` and `SOFT`) the default is the first one, otherwise the parameters are an educated guess from the old tables, and the program says which.  Optional further arguments, in any order, choose a tested pseudopotential (`HARD`, `SOFT`, or `NONE` for the old tables), the exchange and correlation functional (`xcLDA`, the default, or `xcGGA` for PBE), the partial core correction (yes/no) and the basis set (SZ/DZ/DZP), for example `atom_all.exe C HARD xcGGA`.  The same steps can be run one at a time (`atom`, `psd_gen`, `kb_conv`, `atom_test`, `kb_test` and the plotting programs) to change the parameters interactively.
 
 ## Documentation
 
@@ -49,6 +49,20 @@ The code is self-contained, it only needs a Fortran compiler.  `gnuplot` is used
 
 - `Validation/run.sh` runs `atom_all` for all the elements of `Validation/list_elements` and collects the test results in `ptb.out`.
 - `Tools/`: python scripts to plot the results with matplotlib (`atom_plot_mpl.py`, `plot_basis.py`) and to check the PSML and psp8 files (`check_psml.py`, `check_psp8.py`).
+
+## What's new in 6.2.1 (since 6.2.0)
+
+- Tested pseudopotentials for silicon and germanium (`HARD` and `SOFT`); each tested pseudopotential says whether it is relativistic.
+- The exchange and correlation functional can be chosen on the command line of `atom_all` (`xcLDA` or `xcGGA`).
+- The core kinetic energy density in the relativistic case is computed from the derivative of the wave-functions (positive definite).
+- Suggested plane-wave cutoffs for bands, pressure and the partial core kinetic energy density, printed in `atom.out` and written in the title of the *Xy*`_POTKB_F.DAT` file.
+- New plots of the electron density and kinetic energy density, and of the partial core kinetic energy density in Fourier space.
+- Log-derivative plots: each all-electron eigenvalue is marked with a dot and a tangent, and the program suggests a radius from the core radii.  Basis function plots have legends.
+- Bug fixes:
+  - The choice of the local potential could fail (stop or NaN) for very hard pseudopotentials.
+  - The suggested bands and pressure cutoffs were too high for relativistic pseudopotentials (the kinetic energy was counted twice).
+  - A fixed energy for an empty orbital was ignored in relativistic all-electron calculations.
+- The user guide was rewritten, with a new section on what is a good pseudopotential and a test of transferability for all the elements.
 
 ## What's new in 6.2.0 (since 6.0.8)
 
