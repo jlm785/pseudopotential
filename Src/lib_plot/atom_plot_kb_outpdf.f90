@@ -65,20 +65,30 @@ subroutine atom_plot_kb_outpdf(iocomm, iotmp, numw, numb, nump, nftp,    &
 
   character(len=12), intent(in)     ::  labelv                           !<  label of local potential
 
-  real(REAL64), intent(in)          ::  yminwp, ymaxwp                   !<  min and max
+  real(REAL64), intent(in)          ::  yminwp                           !<  minimum of y in the wave-function and basis plots
+  real(REAL64), intent(in)          ::  ymaxwp                           !<  maximum of y in the wave-function and basis plots
   real(REAL64), intent(in)          ::  xmaxwb                           !<  largest radius of wave-functions and basis functions
-  real(REAL64), intent(in)          ::  yminp, ymaxp                     !<  min and max
-  real(REAL64), intent(in)          ::  yminq, ymaxq                     !<  min and max
-  real(REAL64), intent(in)          ::  xmaxek, yminek, ymaxek           !<  min and max
-  real(REAL64), intent(in)          ::  yminv, ymaxv                     !<  min and max
+  real(REAL64), intent(in)          ::  yminp                            !<  minimum of y in the KB projector plots
+  real(REAL64), intent(in)          ::  ymaxp                            !<  maximum of y in the KB projector plots
+  real(REAL64), intent(in)          ::  yminq                            !<  minimum of y in the KB projector transform plots
+  real(REAL64), intent(in)          ::  ymaxq                            !<  maximum of y in the KB projector transform plots
+  real(REAL64), intent(in)          ::  xmaxek                           !<  maximum of x in the kinetic energy plot
+  real(REAL64), intent(in)          ::  yminek                           !<  minimum of y in the kinetic energy plot
+  real(REAL64), intent(in)          ::  ymaxek                           !<  maximum of y in the kinetic energy plot
+  real(REAL64), intent(in)          ::  yminv                            !<  minimum of y in the local potential plot
+  real(REAL64), intent(in)          ::  ymaxv                            !<  maximum of y in the local potential plot
 
   character(len=12), intent(in)     ::  labeltc                          !<  label of the core kinetic energy density
   integer, intent(in)               ::  numbtc                           !<  number of q points of the core kinetic energy density (0 if absent)
-  real(REAL64), intent(in)          ::  xmaxtc, ymintc, ymaxtc           !<  max and min of the core kinetic energy density
+  real(REAL64), intent(in)          ::  xmaxtc                           !<  maximum of x in the core kinetic energy density plot
+  real(REAL64), intent(in)          ::  ymintc                           !<  minimum of y in the core kinetic energy density plot
+  real(REAL64), intent(in)          ::  ymaxtc                           !<  maximum of y in the core kinetic energy density plot
 
   character(len=12), intent(in)     ::  labelte                          !<  label of the truncation error (reference volume)
   integer, intent(in)               ::  numbte                           !<  number of q points of the truncation error (0 if absent)
-  real(REAL64), intent(in)          ::  xmaxte, yminte, ymaxte           !<  max and min of the truncation error
+  real(REAL64), intent(in)          ::  xmaxte                           !<  maximum of x in the truncation error plot
+  real(REAL64), intent(in)          ::  yminte                           !<  minimum of y in the truncation error plot
+  real(REAL64), intent(in)          ::  ymaxte                           !<  maximum of y in the truncation error plot
 
 ! local variables
 

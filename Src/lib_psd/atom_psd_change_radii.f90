@@ -14,17 +14,18 @@ subroutine atom_psd_change_radii(lpmax, rc, rc_tab, rz, rx)
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
 
-  integer, parameter                ::  lc = 4                           !  maximum valence angular momentum
+  integer, parameter                ::  MXDLC = 4                        !  maximum valence angular momentum
 
 ! input
 
-  real(REAL64), intent(in)          ::  rc_tab(0:lc)                     !<  tabulated core radii
-  real(REAL64), intent(in)          ::  rz(0:lc), rx(0:lc)               !<  avearge zero and extrma for l
+  real(REAL64), intent(in)          ::  rc_tab(0:MXDLC)                  !<  tabulated core radii
+  real(REAL64), intent(in)          ::  rz(0:MXDLC)                      !<  average zero for l
+  real(REAL64), intent(in)          ::  rx(0:MXDLC)                      !<  average extrema for l
 
 ! modified
 
   integer, intent(inout)            ::  lpmax                            !<  maximum value of l
-  real(REAL64), intent(inout)       ::  rc(0:lc)                         !<  core radius r_c(l)
+  real(REAL64), intent(inout)       ::  rc(0:MXDLC)                      !<  core radius r_c(l)
 
 ! local variables
 
@@ -63,11 +64,11 @@ subroutine atom_psd_change_radii(lpmax, rc, rc_tab, rz, rx)
     enddo
 
     write(6,*)
-    write(6,*) '  Enter new value of maximum angular momentum 0,...,',lc
+    write(6,*) '  Enter new value of maximum angular momentum 0,...,', MXDLC
     write(6,*) '  Current value is: ', lpmax
     write(6,*)
     read(5,*) l_in
-    if(l_in >= 0 .and. l_in <= lc) then
+    if(l_in >= 0 .and. l_in <= MXDLC) then
       lpmax = l_in
       do lp = 0,lpmax
         write(6,*)

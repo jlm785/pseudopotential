@@ -36,7 +36,8 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
   integer, intent(in)               ::  mxdpts                           !<  dimension of number of histogram points
 
   integer, intent(in)               ::  numtotal                         !<  number of energy in histogram
-  real(REAL64), intent(in)          ::  evlow, evhi                      !<  energy range for plot
+  real(REAL64), intent(in)          ::  evlow                            !<  lower limit of the energy range for plot
+  real(REAL64), intent(in)          ::  evhi                             !<  upper limit of the energy range for plot
   real(REAL64), intent(in)          ::  rpoint                           !<  radius for calculating log derivatives
 
   character(len=4), intent(in)      ::  c_val(mxdsc)                     !<  valence identifiers
@@ -57,9 +58,7 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
 
 ! local variables
 
-
   real(REAL64)                     ::  x_min, x_max, y_min, y_max
-
 
   character(len=12), allocatable   ::  label(:)
 

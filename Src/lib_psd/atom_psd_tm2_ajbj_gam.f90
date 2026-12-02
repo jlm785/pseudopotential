@@ -24,7 +24,8 @@ subroutine atom_psd_tm2_ajbj_gam(bjin, rcpn, delta, gama, aj, bj)
 
 ! output
 
-  real(REAL64), intent(out)         ::  aj(5,5), bj(5)                   !<  aj: auxiliary;  bj: polyr coefficients
+  real(REAL64), intent(out)         ::  aj(5,5)                          !<  auxiliary matrix
+  real(REAL64), intent(out)         ::  bj(5)                            !<  polyr coefficients b(j)
 
 ! local variables
 

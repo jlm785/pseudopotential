@@ -54,16 +54,24 @@ subroutine atom_plot_outdis(iowrite, iocomm, iotmp, numw, nump, zion,    &
   integer , intent(in)              ::  ifw                              !<  number of pseudo-wave-function transforms
   character(len=12), intent(in)     ::  labelfw(nump)                    !<  label of pseudo-wave-function transforms
 
-  real(REAL64), intent(in)          ::  yminwp, ymaxwp, yminv            !<  min and max
+  real(REAL64), intent(in)          ::  yminwp                           !<  minimum of y in the wave-function plots
+  real(REAL64), intent(in)          ::  ymaxwp                           !<  maximum of y in the wave-function plots
+  real(REAL64), intent(in)          ::  yminv                            !<  minimum of y in the pseudopotential plot
 
-  integer, intent(in)               ::  ide, idp                         !<  number of all-electron and pseudo charge densities
-  character(len=12), intent(in)     ::  labelde(2), labeldp(2)           !<  labels of all-electron and pseudo charge densities
+  integer, intent(in)               ::  ide                              !<  number of all-electron charge densities
+  integer, intent(in)               ::  idp                              !<  number of pseudo charge densities
+  character(len=12), intent(in)     ::  labelde(2)                       !<  labels of all-electron charge densities
+  character(len=12), intent(in)     ::  labeldp(2)                       !<  labels of pseudo charge densities
   real(REAL64), intent(in)          ::  xmaxd                            !<  x range of the density plots
-  real(REAL64), intent(in)          ::  ymind, ymaxd                     !<  y range of the charge densities plot (log scale)
+  real(REAL64), intent(in)          ::  ymind                            !<  minimum of the y range (log scale) of the charge densities
+  real(REAL64), intent(in)          ::  ymaxd                            !<  maximum of the y range (log scale) of the charge densities
 
-  integer, intent(in)               ::  ite, itp                         !<  number of all-electron and pseudo kinetic energy densities
-  character(len=12), intent(in)     ::  labelte(2), labeltp(2)           !<  labels of all-electron and pseudo kinetic energy densities
-  real(REAL64), intent(in)          ::  ymint, ymaxt                     !<  y range of the kinetic energy densities plot (log scale)
+  integer, intent(in)               ::  ite                              !<  number of all-electron kinetic energy densities
+  integer, intent(in)               ::  itp                              !<  number of pseudo kinetic energy densities
+  character(len=12), intent(in)     ::  labelte(2)                       !<  labels of all-electron kinetic energy densities
+  character(len=12), intent(in)     ::  labeltp(2)                       !<  labels of pseudo kinetic energy densities
+  real(REAL64), intent(in)          ::  ymint                            !<  minimum of the y range (log scale) of the kinetic energy densities
+  real(REAL64), intent(in)          ::  ymaxt                            !<  maximum of the y range (log scale) of the kinetic energy densities
 
 ! local variables
 
@@ -410,4 +418,4 @@ subroutine atom_plot_outdis(iowrite, iocomm, iotmp, numw, nump, zion,    &
 
   return
 
-end
+end subroutine atom_plot_outdis

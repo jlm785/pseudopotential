@@ -31,8 +31,8 @@ subroutine atom_psd_read_atom(ioread, filein, nameat, rc,                &
 
 ! input
 
-  integer, intent(in)               ::  ioread                           !  default tape for reading
-  character(len=*), intent(in)      ::  filein                           !  name of default tape for reading
+  integer, intent(in)               ::  ioread                           !<  default tape for reading
+  character(len=*), intent(in)      ::  filein                           !<  name of default tape for reading
 
   character(len=2), intent(in)      ::  nameat                           !<  chemical symbot of the atom
 

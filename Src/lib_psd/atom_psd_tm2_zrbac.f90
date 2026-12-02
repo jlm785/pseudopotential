@@ -46,7 +46,8 @@ subroutine atom_psd_tm2_zrbac(x1, x2, iflag,                             &
 
 ! input and output
 
-  real(REAL64), intent(inout)       ::  x1, x2                           !<  values of gamma
+  real(REAL64), intent(inout)       ::  x1                               !<  first value of gamma of the bracket
+  real(REAL64), intent(inout)       ::  x2                               !<  second value of gamma of the bracket
 
   real(REAL64), intent(inout)       ::  rpsi(mxdnr)                      !<  r*psi
 

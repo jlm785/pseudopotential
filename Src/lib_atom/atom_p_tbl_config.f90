@@ -26,7 +26,7 @@ subroutine atom_p_tbl_config(name, ncore, nval, no, lo, zo, jhard)
   implicit none
 
   integer, parameter          ::  REAL64 = selected_real_kind(12)
-  integer, parameter          ::  lc = 4
+  integer, parameter          ::  LC = 4
 
 ! input
 
@@ -37,10 +37,14 @@ subroutine atom_p_tbl_config(name, ncore, nval, no, lo, zo, jhard)
 
   integer, intent(out)              ::  ncore                            !<  canonical number of core orbitals
   integer, intent(out)              ::  nval                             !<  canonical number of interesting valence orbitals
-  integer, intent(out)              ::  no(lc+1), lo(lc+1)               !<  configuration
-  real(REAL64), intent(out)         ::  zo(lc+1)                         !<  occupation
+  integer, intent(out)              ::  no(LC+1)                         !<  principal quantum numbers of the configuration
+  integer, intent(out)              ::  lo(LC+1)                         !<  angular momenta of the configuration
+  real(REAL64), intent(out)         ::  zo(LC+1)                         !<  occupation
+
+! parameter
 
   real(REAL64), parameter    ::  ONE = 1.0_REAL64
+
 
   if (name == 'H ' .or. name == ' H') then
     ncore = 0

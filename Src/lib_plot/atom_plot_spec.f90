@@ -56,8 +56,10 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 
   integer, intent(in)               ::  lcentr                           !<  plot centrifugal potential for l = lcentr
 
-  real(REAL64), intent(in)          ::  x_min, x_max                     !<  x range
-  real(REAL64), intent(in)          ::  y_min, y_max                     !<  y range
+  real(REAL64), intent(in)          ::  x_min                            !<  minimum of the x range
+  real(REAL64), intent(in)          ::  x_max                            !<  maximum of the x range
+  real(REAL64), intent(in)          ::  y_min                            !<  minimum of the y range
+  real(REAL64), intent(in)          ::  y_max                            !<  maximum of the y range
 
   integer, intent(in)               ::  iw                               !<  number of all-electron wave-functions
   integer, intent(in)               ::  ip                               !<  number of pseudo wave-functions

@@ -20,6 +20,7 @@ subroutine atom_plot_one(nfirst, nlast, r, v, rstep, l, ist,             &
 ! ***********************************************************
 
 ! number of decimals. 9 October 2021. JLM
+
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
@@ -29,7 +30,8 @@ subroutine atom_plot_one(nfirst, nlast, r, v, rstep, l, ist,             &
   integer, intent(in)               ::  mxdnr                            !<  dimension  of the number of radial points
   integer, intent(in)               ::  itplot                           !<  default plot file
 
-  integer, intent(in)               ::  nfirst, nlast                    !<  first and last points to plot
+  integer, intent(in)               ::  nfirst                           !<  first point to plot
+  integer, intent(in)               ::  nlast                            !<  last point to plot
   real(REAL64), intent(in)          ::  r(mxdnr)                         !<  radial grid
   real(REAL64), intent(in)          ::  v(mxdnr)                         !<  potential or wave-function or...
 

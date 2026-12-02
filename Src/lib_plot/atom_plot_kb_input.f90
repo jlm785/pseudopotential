@@ -50,13 +50,15 @@ subroutine atom_plot_kb_input (iowrite, ioplot,                          &
   character(len=12), intent(out)    ::  labelw(numw)                     !<  label of wave-functions
   integer, intent(out)              ::  numbw(numw)                      !<  index of wave-functions
   integer, intent(out)              ::  lo_w(numw)                       !<  angular momentum of wave-function
-  real(REAL64), intent(out)         ::  wx(nmax,numw), wy(nmax,numw)     !<  wave-functions
+  real(REAL64), intent(out)         ::  wx(nmax,numw)                    !<  wave-functions, radial points
+  real(REAL64), intent(out)         ::  wy(nmax,numw)                    !<  wave-functions, values
 
   integer, intent(out)              ::  ib                               !<  number of basis-functions
   character(len=12), intent(out)    ::  labelb(numb)                     !<  label of basis-functions
   integer, intent(out)              ::  numbb(numb)                      !<  index of basis-functions
   integer, intent(out)              ::  lo_b(numb)                       !<  angular momentum of wave-function
-  real(REAL64), intent(out)         ::  bx(nmax,numb), by(nmax,numb)     !<  basis-functions
+  real(REAL64), intent(out)         ::  bx(nmax,numb)                    !<  basis-functions, radial points
+  real(REAL64), intent(out)         ::  by(nmax,numb)                    !<  basis-functions, values
 
   integer, intent(out)              ::  isetb(numb)                      !<  basis set of the basis-function (0 if not in the file)
   integer, intent(out)              ::  izetab(numb)                     !<  index of the basis-function for its l in the set (0 if not in the file)
@@ -66,29 +68,35 @@ subroutine atom_plot_kb_input (iowrite, ioplot,                          &
   character(len=12), intent(out)    ::  labelp(nump)                     !<  label of projectors
   integer, intent(out)              ::  numbp(nump)                      !<  index of projectors
   integer, intent(out)              ::  lo_p(nump)                       !<  angular momentum of projectors
-  real(REAL64), intent(out)         ::  px(nmax,nump), py(nmax,nump)     !<  KB projector (real space)
+  real(REAL64), intent(out)         ::  px(nmax,nump)                    !<  KB projector (real space), radial points
+  real(REAL64), intent(out)         ::  py(nmax,nump)                    !<  KB projector (real space), values
 
   integer, intent(out)              ::  iq                               !<  number of projectors
   character(len=12), intent(out)    ::  labelq(nftp)                     !<  label of projectors
   integer, intent(out)              ::  numbq(nftp)                      !<  index of projectors
   integer, intent(out)              ::  lo_q(nftp)                       !<  angular momentum of projectors
-  real(REAL64), intent(out)         ::  qx(nmax,nftp), qy(nmax,nftp)     !<  KB projectors (reciprocal space)
+  real(REAL64), intent(out)         ::  qx(nmax,nftp)                    !<  KB projectors (reciprocal space), wave-vectors
+  real(REAL64), intent(out)         ::  qy(nmax,nftp)                    !<  KB projectors (reciprocal space), values
 
   character(len=12), intent(out)    ::  labelek                          !<  label of kinetic energy
   integer, intent(out)              ::  numbek                           !<  number of q points for kinetic energy
-  real(REAL64), intent(out)         ::  qek(nmax), ek(nmax)              !<  kinetic energy integral
+  real(REAL64), intent(out)         ::  qek(nmax)                        !<  kinetic energy integral, wave-vectors
+  real(REAL64), intent(out)         ::  ek(nmax)                         !<  kinetic energy integral, values
 
   character(len=12), intent(out)    ::  labelv                           !<  label of local potential
-  integer, intent(out)              ::  numbv                            !<  number of q points for local potential
-  real(REAL64), intent(out)         ::  vr(nmax), vk(nmax)               !<  local potential
+  integer, intent(out)              ::  numbv                            !<  number of radial points for local potential
+  real(REAL64), intent(out)         ::  vr(nmax)                         !<  local potential, radial points
+  real(REAL64), intent(out)         ::  vk(nmax)                         !<  local potential, values
 
   character(len=12), intent(out)    ::  labeltc                          !<  label of the core kinetic energy density
   integer, intent(out)              ::  numbtc                           !<  number of q points of the core kinetic energy density (0 if absent)
-  real(REAL64), intent(out)         ::  qtc(nmax), tc(nmax)              !<  Fourier transform of the partial core kinetic energy density
+  real(REAL64), intent(out)         ::  qtc(nmax)                        !<  Fourier transform of the partial core kinetic energy density, wave-vectors
+  real(REAL64), intent(out)         ::  tc(nmax)                         !<  Fourier transform of the partial core kinetic energy density, values
 
   character(len=12), intent(out)    ::  labelte                          !<  label of the truncation error (reference volume)
   integer, intent(out)              ::  numbte                           !<  number of q points of the truncation error (0 if absent)
-  real(REAL64), intent(out)         ::  qte(nmax), te(nmax)              !<  truncation error of the partial core kinetic energy density
+  real(REAL64), intent(out)         ::  qte(nmax)                        !<  truncation error of the partial core kinetic energy density, wave-vectors
+  real(REAL64), intent(out)         ::  te(nmax)                         !<  truncation error of the partial core kinetic energy density, values
 
 ! local variables
 

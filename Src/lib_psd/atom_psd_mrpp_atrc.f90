@@ -30,8 +30,10 @@ subroutine atom_psd_mrpp_atrc(ispp, jrc, r, arjrc, brjrc, ar2jrc, br2jrc,   &
 
   real(REAL64), intent(in)          ::  r(mxdnr)                         !<  radial grid
 
-  real(REAL64), intent(in)          ::  arjrc, brjrc                     !<  wave-function ar(jrc), br(jrc)
-  real(REAL64), intent(in)          ::  ar2jrc, br2jrc                   !<  second wave-function ar2(jrc), br2(jrc)
+  real(REAL64), intent(in)          ::  arjrc                            !<  wave-function ar(jrc)
+  real(REAL64), intent(in)          ::  brjrc                            !<  wave-function br(jrc)
+  real(REAL64), intent(in)          ::  ar2jrc                           !<  second wave-function ar2(jrc)
+  real(REAL64), intent(in)          ::  br2jrc                           !<  second wave-function br2(jrc)
 
   integer, intent(in)               ::  lo                               !<  angular quantum number l
   integer, intent(in)               ::  iso                              !<  2*spin or 2*(j-l)

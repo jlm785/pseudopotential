@@ -63,7 +63,8 @@ subroutine atom_atm_start(nameat, ctype, ititle, kerker, icorr, ispp,    &
 
   integer, intent(in)               ::  ni(mxdorb)                       !<  valence principal quantum number
   integer, intent(in)               ::  li(mxdorb)                       !<  valence angular quantum number
-  real(REAL64), intent(in)          ::  zd(mxdorb), zu(mxdorb)           !<  occupation of valence down and up orbitals
+  real(REAL64), intent(in)          ::  zd(mxdorb)                       !<  occupation of valence down orbitals
+  real(REAL64), intent(in)          ::  zu(mxdorb)                       !<  occupation of valence up orbitals
   real(REAL64), intent(in)          ::  evd(mxdorb)                      !<  default eigenvalue
 
 

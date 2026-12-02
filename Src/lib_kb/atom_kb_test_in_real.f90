@@ -36,13 +36,15 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
 
   character(len=3), intent(out)     ::  irel                             !<  flag for relativistic (r) or spin-polarized (s) original calculation
   integer, intent(out)              ::  ifcore                           !<  0 no partial core correction, 1 partial xc, 2 partial hartree
-  character(len=10), intent(out)    ::  irdate, irvers                   !<  date and version of original calculation
+  character(len=10), intent(out)    ::  irdate                           !<  date of original calculation
+  character(len=10), intent(out)    ::  irvers                           !<  version of original calculation
 
   integer, intent(out)              ::  npot(-1:1)                       !<  number of orbitals to be calculated
   integer, intent(out)              ::  lpot(mxdl+1,-1:1)                !<  angular momentum of potential
 
   integer, intent(out)              ::  nr                               !<  number of points in the radial grid
-  real(REAL64), intent(out)         ::  a,b                              !<  constants used to generate the radial grid
+  real(REAL64), intent(out)         ::  a                                !<  r(i) = a*(exp(b*(i-1))-1)
+  real(REAL64), intent(out)         ::  b                                !<  r(i) = a*(exp(b*(i-1))-1)
   real(REAL64), intent(out)         ::  r(mxdnr)                         !<  radial grid points   r(i) = a*(exp(b*(i-1))-1), i=1,...,nr
   real(REAL64), intent(out)         ::  drdi(mxdnr)                      !<  d r(i) / d i
   real(REAL64), intent(out)         ::  d2rodr(mxdnr)                    !<  (d^2 r(i) / d i^2) / (d r / d i)
@@ -54,7 +56,6 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
   real(REAL64), intent(out)         ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector
   real(REAL64), intent(out)         ::  cdc(mxdnr)                       !<  4*pi*r**2 charge density of core
   real(REAL64), intent(out)         ::  cdv(mxdnr,-1:1)                  !<  4*pi*r**2 charge density of valence.  kb_conv is not spin polarized...
-!  real(REAL64), intent(out)         ::  psi(mxdnr,0:mxdl,-1:1)          !<  wavefunctions (r(i),l,2j-2l).
 
 ! local variables
 

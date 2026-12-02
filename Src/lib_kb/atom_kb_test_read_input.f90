@@ -40,7 +40,8 @@ subroutine atom_kb_test_read_input(nameat, ititle, icorr, ispp,          &
 
   integer, intent(out)              ::  ni(mxdorb)                       !<  valence principal quantum number
   integer, intent(out)              ::  li(mxdorb)                       !<  valence angular quantum number
-  real(REAL64), intent(out)         ::  zd(mxdorb), zu(mxdorb)           !<  occupation of valence down and up orbitals
+  real(REAL64), intent(out)         ::  zd(mxdorb)                       !<  occupation of valence down orbitals
+  real(REAL64), intent(out)         ::  zu(mxdorb)                       !<  occupation of valence up orbitals
   real(REAL64), intent(out)         ::  evd(mxdorb)                      !<  default eigenvalue
 
 ! local

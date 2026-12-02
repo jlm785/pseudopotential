@@ -26,8 +26,10 @@ subroutine atom_plot_kb_bas_spec(iotape, sfname,                         &
   integer, intent(in)               ::  iotape                           !<  tape number
   character(len=4), intent(in)      ::  sfname                           !<  stem of file name (basl)
 
-  real(REAL64), intent(in)          ::  x_min, x_max                     !<  x range
-  real(REAL64), intent(in)          ::  y_min, y_max                     !<  y range
+  real(REAL64), intent(in)          ::  x_min                            !<  minimum of the x range
+  real(REAL64), intent(in)          ::  x_max                            !<  maximum of the x range
+  real(REAL64), intent(in)          ::  y_min                            !<  minimum of the y range
+  real(REAL64), intent(in)          ::  y_max                            !<  maximum of the y range
 
   integer, intent(in)               ::  nw                               !<  1 if the pseudo wave-function is in column 2, 0 otherwise
   character(len=*), intent(in)      ::  labelw                           !<  label of the pseudo wave-function

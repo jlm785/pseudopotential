@@ -23,6 +23,7 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
 
   implicit none
 
+
   integer, parameter          ::  REAL64 = selected_real_kind(12)
 
 ! input:
@@ -49,14 +50,16 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
                                                                          !<      pcec -> partial core correction
                                                                          !<     fcec -> full core correction
 
-  character(len=10), intent(out)    ::  irdate,irvers                    !<  date and version of original calculation
+  character(len=10), intent(out)    ::  irdate                           !<  date of original calculation
+  character(len=10), intent(out)    ::  irvers                           !<  version of original calculation
   character(len=10), intent(out)    ::  irayps(4)                        !<  type of pseudopotential
   character(len=10), intent(out)    ::  psdtitle(20)                     !<  pseudopotential parameters
 
   integer, intent(out)              ::  npot(-1:1)                       !<  number of orbitals (s,p,d,...).  -1:  j=l-1/2.  0:  average.  1:  j=l+1/2
                                                                          !<  meaning it depends on irel
   integer, intent(out)              ::  nr                               !<  number of points in the radial grid
-  real(REAL64), intent(out)         ::  a,b                              !<  constants used to generate the radial grid
+  real(REAL64), intent(out)         ::  a                                !<  r(i) = a*(exp(b*(i-1))-1)
+  real(REAL64), intent(out)         ::  b                                !<  r(i) = a*(exp(b*(i-1))-1)
   real(REAL64), intent(out)         ::  r(mxdnr)                         !<  radial grid points   r(i) = a*(exp(b*i)-1), i=0,...,nr
   real(REAL64), intent(out)         ::  zion                             !<  ionic charge
   integer, intent(out)              ::  lo(1:mxdl+1,-1:1)                !<  angular momentum of orbital for each spin
@@ -81,8 +84,6 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
   integer                       ::  ios
   integer                       ::  nrm
   character(len=256)            ::  line                             !  line with nl nls nr a b zion (cfac rcfac)
-
-
 
 ! parameters
 

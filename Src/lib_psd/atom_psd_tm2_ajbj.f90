@@ -17,14 +17,15 @@ subroutine atom_psd_tm2_ajbj(bjin, rcpn, delta, aj, bj)
 
 ! input
 
-  real(REAL64), intent(in)         ::  bjin(5)
+  real(REAL64), intent(in)         ::  bjin(5)                          !<  right member of the equation
   real(REAL64), intent(in)         ::  rcpn(12)                         !<  r_cut^n
-  real(REAL64), intent(in)         ::  delta
+  real(REAL64), intent(in)         ::  delta                            !<  current value of delta
 
 
 ! output
 
-  real(REAL64), intent(out)         ::  aj(5,5), bj(5)
+  real(REAL64), intent(out)         ::  aj(5,5)                         !<  auxiliary matrix
+  real(REAL64), intent(out)         ::  bj(5)                           !<  polyr coefficients b(j)
 
 ! local variables
 

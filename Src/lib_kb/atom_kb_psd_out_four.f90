@@ -22,9 +22,9 @@ subroutine atom_kb_psd_out_four(iotape, fname,                           &
 ! suggested cutoffs in the title. 17 November 2026. claude+JLM
 
 
-!>  The title (first line) has after the label of the tested pseudopotential
-!>  (var=, field 11 of psdtitle) the suggested kinetic energy cutoffs in Ha:
-!>  ecb= (bands), ecp= (pressure) and ect= (partial core kinetic energy density)
+! The title (first line) has after the label of the tested pseudopotential
+! (var=, field 11 of psdtitle) the suggested kinetic energy cutoffs in Ha:
+! ecb= (bands), ecp= (pressure) and ect= (partial core kinetic energy density)
 
   implicit none
 
@@ -45,7 +45,8 @@ subroutine atom_kb_psd_out_four(iotape, fname,                           &
   character(len=2), intent(in)      ::  icorr                            !<  correlation used in the calculation
   character(len=3), intent(in)      ::  irel                             !<  flag for relativistic (r) or spin-polarized (s) original calculation
   character(len=4), intent(in)      ::  nicore                           !<  flag for core correction
-  character(len=10), intent(in)     ::  irdate, irvers                   !<  date and version of original calculation
+  character(len=10), intent(in)     ::  irdate                           !<  date of original calculation
+  character(len=10), intent(in)     ::  irvers                           !<  version of original calculation
   character(len=10), intent(in)     ::  irayps(4)                        !<  type of pseudopotential
   character(len=10), intent(in)     ::  psdtitle(20)                     !<  pseudopotential parameters
   integer, intent(in)               ::  iecut(3)                         !<  suggested cutoffs (Ha): bands, pressure, partial core tau

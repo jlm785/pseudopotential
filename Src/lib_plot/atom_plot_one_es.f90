@@ -22,7 +22,8 @@ subroutine atom_plot_one_es(nfirst, nlast, r, v, rstep, marker,          &
   integer, intent(in)               ::  mxdnr                            !<  dimension  of the number of points
   integer, intent(in)               ::  itplot                           !<  default plot file
 
-  integer, intent(in)               ::  nfirst, nlast                    !<  first and last points to plot
+  integer, intent(in)               ::  nfirst                           !<  first point to plot
+  integer, intent(in)               ::  nlast                            !<  last point to plot
   real(REAL64), intent(in)          ::  r(mxdnr)                         !<  radial or reciprocal grid
   real(REAL64), intent(in)          ::  v(mxdnr)                         !<  function on the grid
 

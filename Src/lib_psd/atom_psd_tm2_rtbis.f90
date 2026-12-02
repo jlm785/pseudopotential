@@ -51,7 +51,8 @@ subroutine atom_psd_tm2_rtbis(x1, x2, iflag,                             &
 
 ! input and output
 
-  real(REAL64), intent(inout)       ::  x1, x2                           !<  floor and ceiling values of gamma
+  real(REAL64), intent(inout)       ::  x1                               !<  floor value of gamma
+  real(REAL64), intent(inout)       ::  x2                               !<  ceiling value of gamma
 
   real(REAL64), intent(inout)       ::  rpsi(mxdnr)                      !<  r*psi
 

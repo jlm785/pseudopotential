@@ -46,48 +46,66 @@ subroutine atom_plot_kb_outdat (iost, nmax, numw, numb, nump, nftp,      &
   character(len=12), intent(in)     ::  labelw(numw)                     !<  label of wave-functions
   integer, intent(in)               ::  numbw(numw)                      !<  index of wave-functions
   integer, intent(in)               ::  lo_w(numw)                       !<  angular momentum of wave-function
-  real(REAL64), intent(in)          ::  wx(nmax,numw), wy(nmax,numw)     !<  wave-functions
+  real(REAL64), intent(in)          ::  wx(nmax,numw)                    !<  wave-functions, radial points
+  real(REAL64), intent(in)          ::  wy(nmax,numw)                    !<  wave-functions, values
 
   integer, intent(in)               ::  ib                               !<  number of basis-functions
   character(len=12), intent(in)     ::  labelb(numb)                     !<  label of basis-functions
   integer, intent(in)               ::  numbb(numb)                      !<  index of basis-functions
   integer, intent(in)               ::  lo_b(numb)                       !<  angular momentum of wave-function
-  real(REAL64), intent(in)          ::  bx(nmax,numb), by(nmax,numb)     !<  basis-functions
+  real(REAL64), intent(in)          ::  bx(nmax,numb)                    !<  basis-functions, radial points
+  real(REAL64), intent(in)          ::  by(nmax,numb)                    !<  basis-functions, values
 
   integer, intent(in)               ::  ip                               !<  number of projectors
   character(len=12), intent(in)     ::  labelp(nump)                     !<  label of projectors
   integer, intent(in)               ::  numbp(nump)                      !<  index of projectors
-  real(REAL64), intent(in)          ::  px(nmax,nump), py(nmax,nump)     !<  KB projectors (real space)
+  real(REAL64), intent(in)          ::  px(nmax,nump)                    !<  KB projectors (real space), radial points
+  real(REAL64), intent(in)          ::  py(nmax,nump)                    !<  KB projectors (real space), values
 
   integer, intent(in)               ::  iq                               !<  number of projectors
   character(len=12), intent(in)     ::  labelq(nftp)                     !<  label of projectors
   integer, intent(in)               ::  numbq(nftp)                      !<  index of projectors
-  real(REAL64), intent(in)          ::  qx(nmax,nftp), qy(nmax,nftp)     !<  KB projectors (reciprocal space)
+  real(REAL64), intent(in)          ::  qx(nmax,nftp)                    !<  KB projectors (reciprocal space), wave-vectors
+  real(REAL64), intent(in)          ::  qy(nmax,nftp)                    !<  KB projectors (reciprocal space), values
 
   character(len=12), intent(in)     ::  labelek                          !<  label of kinetic energy
   integer, intent(in)               ::  numbek                           !<  number of q points for kinetic energy
-  real(REAL64), intent(in)          ::  qek(nmax), ek(nmax)              !<  kinetic energy integral
+  real(REAL64), intent(in)          ::  qek(nmax)                        !<  kinetic energy integral, wave-vectors
+  real(REAL64), intent(in)          ::  ek(nmax)                         !<  kinetic energy integral, values
 
   character(len=12), intent(in)     ::  labelv                           !<  label of local potential
-  integer, intent(in)               ::  numbv                            !<  number of q points for local potential
-  real(REAL64), intent(in)          ::  vr(nmax), vk(nmax)               !<  local potential
+  integer, intent(in)               ::  numbv                            !<  number of radial points for local potential
+  real(REAL64), intent(in)          ::  vr(nmax)                         !<  local potential, radial points
+  real(REAL64), intent(in)          ::  vk(nmax)                         !<  local potential, values
 
   integer, intent(in)               ::  numbtc                           !<  number of q points of the core kinetic energy density (0 if absent)
-  real(REAL64), intent(in)          ::  qtc(nmax), tc(nmax)              !<  Fourier transform of the partial core kinetic energy density
+  real(REAL64), intent(in)          ::  qtc(nmax)                        !<  Fourier transform of the partial core kinetic energy density, wave-vectors
+  real(REAL64), intent(in)          ::  tc(nmax)                         !<  Fourier transform of the partial core kinetic energy density, values
 
   integer, intent(in)               ::  numbte                           !<  number of q points of the truncation error (0 if absent)
-  real(REAL64), intent(in)          ::  qte(nmax), te(nmax)              !<  truncation error of the partial core kinetic energy density
+  real(REAL64), intent(in)          ::  qte(nmax)                        !<  truncation error of the partial core kinetic energy density, wave-vectors
+  real(REAL64), intent(in)          ::  te(nmax)                         !<  truncation error of the partial core kinetic energy density, values
 
 ! output
 
-  real(REAL64), intent(out)         ::  yminwp, ymaxwp                   !<  min and max
+  real(REAL64), intent(out)         ::  yminwp                           !<  minimum of y in the wave-function and basis plots
+  real(REAL64), intent(out)         ::  ymaxwp                           !<  maximum of y in the wave-function and basis plots
   real(REAL64), intent(out)         ::  xmaxwb                           !<  largest radius of wave-functions and basis functions
-  real(REAL64), intent(out)         ::  yminp, ymaxp                     !<  min and max
-  real(REAL64), intent(out)         ::  yminq, ymaxq                     !<  min and max
-  real(REAL64), intent(out)         ::  xmaxek, yminek, ymaxek           !<  min and max
-  real(REAL64), intent(out)         ::  yminv, ymaxv                     !<  min and max
-  real(REAL64), intent(out)         ::  xmaxtc, ymintc, ymaxtc           !<  max and min of the core kinetic energy density
-  real(REAL64), intent(out)         ::  xmaxte, yminte, ymaxte           !<  max and min of the truncation error
+  real(REAL64), intent(out)         ::  yminp                            !<  minimum of y in the KB projector plots
+  real(REAL64), intent(out)         ::  ymaxp                            !<  maximum of y in the KB projector plots
+  real(REAL64), intent(out)         ::  yminq                            !<  minimum of y in the KB projector transform plots
+  real(REAL64), intent(out)         ::  ymaxq                            !<  maximum of y in the KB projector transform plots
+  real(REAL64), intent(out)         ::  xmaxek                           !<  maximum of x in the kinetic energy plot
+  real(REAL64), intent(out)         ::  yminek                           !<  minimum of y in the kinetic energy plot
+  real(REAL64), intent(out)         ::  ymaxek                           !<  maximum of y in the kinetic energy plot
+  real(REAL64), intent(out)         ::  yminv                            !<  minimum of y in the local potential plot
+  real(REAL64), intent(out)         ::  ymaxv                            !<  maximum of y in the local potential plot
+  real(REAL64), intent(out)         ::  xmaxtc                           !<  maximum of x in the core kinetic energy density plot
+  real(REAL64), intent(out)         ::  ymintc                           !<  minimum of y in the core kinetic energy density plot
+  real(REAL64), intent(out)         ::  ymaxtc                           !<  maximum of y in the core kinetic energy density plot
+  real(REAL64), intent(out)         ::  xmaxte                           !<  maximum of x in the truncation error plot
+  real(REAL64), intent(out)         ::  yminte                           !<  minimum of y in the truncation error plot
+  real(REAL64), intent(out)         ::  ymaxte                           !<  maximum of y in the truncation error plot
 
 ! local variables
 

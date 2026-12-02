@@ -26,7 +26,7 @@ subroutine broyden_rotate(r,qt,n,np,i,a,b)
 ! input and output
 
   real(REAL64), intent(inout)       ::  qt(np,np)                        !<  q transposed
-  real(REAL64), intent(inout)       ::  r(np,np)                         !<  r
+  real(REAL64), intent(inout)       ::  r(np,np)                         !<  triangular matrix r
 
 ! local
 
@@ -69,5 +69,6 @@ subroutine broyden_rotate(r,qt,n,np,i,a,b)
   enddo
 
   return
+
 end subroutine broyden_rotate
 

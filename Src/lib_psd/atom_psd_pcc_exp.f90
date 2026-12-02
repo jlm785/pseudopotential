@@ -27,17 +27,18 @@ subroutine atom_psd_pcc_exp(nr, icore, pccform, ac, bc, cc, dc, r, cdc)
 
 ! input
 
-!  integer, intent(in)               ::  mxdnr                            !<  dimension  of the number of radial points
   integer, intent(in)               ::  nr                               !<  number of radial points
 
-  real(REAL64), intent(in)          ::  r(nr)                         !<  radial grid
+  real(REAL64), intent(in)          ::  r(nr)                            !<  radial grid
 
   integer, intent(in)               ::  icore                            !<  partial core correction for r < r(icore)
   character(len=4), intent(in)      ::  pccform                          !<  form of the function: 'r2r4', 'r2r6' or 'r4r6'
 
 ! output
 
-  real(REAL64), intent(out)         ::  ac, bc, cc                       !<  core function is exp(ac+bc*r**2+cc*r**4)
+  real(REAL64), intent(out)         ::  ac                               !<  constant term of the exponent of the core function
+  real(REAL64), intent(out)         ::  bc                               !<  coefficient of r**2 (zero for 'r4r6')
+  real(REAL64), intent(out)         ::  cc                               !<  coefficient of r**4
   real(REAL64), intent(out)         ::  dc                               !<  coefficient of r**6 (zero for 'r2r4')
 
 ! input and output

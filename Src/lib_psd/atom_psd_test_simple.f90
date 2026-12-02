@@ -64,8 +64,8 @@ subroutine atom_psd_test_simple(ifcore, icorr, ispp, rc,                 &
 
 ! output
 
-  real(REAL64), intent(out)         ::  zratio
-  real(REAL64), intent(out)         ::  zion
+  real(REAL64), intent(out)         ::  zratio                           !<  zion / zval (zero if zval = 0)
+  real(REAL64), intent(out)         ::  zion                             !<  pseudo-potential core charge
 
 ! input and output
 
@@ -82,7 +82,7 @@ subroutine atom_psd_test_simple(ifcore, icorr, ispp, rc,                 &
 ! local allocatable arrays
 
   real(real64), allocatable         ::  vhxc(:,:)
-  real(REAL64), allocatable         ::  vout(:,:)                        !<  r*effective potential in Rydberg (up or not used)
+  real(REAL64), allocatable         ::  vout(:,:)                        !  r*effective potential in Rydberg (up or not used)
 
   integer, allocatable              ::  nops(:)
   real(REAL64), allocatable         ::  ek(:), ep(:)

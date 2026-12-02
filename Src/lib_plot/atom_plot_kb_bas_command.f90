@@ -30,8 +30,10 @@ subroutine atom_plot_kb_bas_command(iotape, sfname, lpdf,                &
 
   logical, intent(in)               ::  lpdf                             !<  outputs a pdf file
 
-  real(REAL64), intent(in)          ::  x_min, x_max                     !<  x range
-  real(REAL64), intent(in)          ::  y_min, y_max                     !<  y range
+  real(REAL64), intent(in)          ::  x_min                            !<  minimum of the x range
+  real(REAL64), intent(in)          ::  x_max                            !<  maximum of the x range
+  real(REAL64), intent(in)          ::  y_min                            !<  minimum of the y range
+  real(REAL64), intent(in)          ::  y_max                            !<  maximum of the y range
 
   integer, intent(in)               ::  nw                               !<  1 if the pseudo wave-function is in column 2, 0 otherwise
   character(len=*), intent(in)      ::  labelw                           !<  label of the pseudo wave-function

@@ -20,8 +20,10 @@ subroutine atom_plot_questions(task, x_min, x_max, y_min, y_max, lcentr, lnew)
 
 ! modified
 
-  real(REAL64), intent(inout)       ::  x_min, x_max                     !<  x range
-  real(REAL64), intent(inout)       ::  y_min, y_max                     !<  y range
+  real(REAL64), intent(inout)       ::  x_min                            !<  minimum of the x range
+  real(REAL64), intent(inout)       ::  x_max                            !<  maximum of the x range
+  real(REAL64), intent(inout)       ::  y_min                            !<  minimum of the y range
+  real(REAL64), intent(inout)       ::  y_max                            !<  maximum of the y range
 
 ! output
 

@@ -26,8 +26,10 @@ subroutine atom_plot_ln_spec(iotape, sfname, rpoint,                     &
 
   real(REAL64), intent(in)          ::  rpoint                           !<  radius of the log derivatives
 
-  real(REAL64), intent(in)          ::  x_min, x_max                     !<  x range
-  real(REAL64), intent(in)          ::  y_min, y_max                     !<  y range
+  real(REAL64), intent(in)          ::  x_min                            !<  minimum of the x range
+  real(REAL64), intent(in)          ::  x_max                            !<  maximum of the x range
+  real(REAL64), intent(in)          ::  y_min                            !<  minimum of the y range
+  real(REAL64), intent(in)          ::  y_max                            !<  maximum of the y range
 
   logical, intent(in)               ::  lkb                              !<  KB curve is included
   integer, intent(in)               ::  isc                              !<  scattering channel (column isc+1 of the files)

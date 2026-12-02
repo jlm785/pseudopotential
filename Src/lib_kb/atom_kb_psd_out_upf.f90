@@ -35,7 +35,8 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
   character(len=2), intent(in)      ::  icorr                            !<  correlation used in the calculation
   character(len=3), intent(in)      ::  irel                             !<  flag for relativistic (r) or spin-polarized (s) original calculation
   character(len=4), intent(in)      ::  nicore                           !<  flag for core correction
-  character(len=10), intent(in)     ::  irdate, irvers                   !<  date and version of original calculation
+  character(len=10), intent(in)     ::  irdate                           !<  date of original calculation
+  character(len=10), intent(in)     ::  irvers                           !<  version of original calculation
   character(len=10), intent(in)     ::  irayps(4)                        !<  type of pseudopotential
   character(len=10), intent(in)     ::  psdtitle(20)                     !<  pseudopotential parameters
 

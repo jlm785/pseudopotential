@@ -9,7 +9,7 @@ subroutine atom_psd_core_radii(rc, cfac, rcfac, cfactau, rc_tab,         &
          rz, rx, lpmax,                                                  &
          iowrite, ioae, ioread, filein, fileae)
 
-! mxdlc in atom_psd_max_zero.  2 November 2021. JLM
+! MXDLC in atom_psd_max_zero.  2 November 2021. JLM
 ! sets cfactau, 24 March 2026. JLM
 
 
@@ -17,7 +17,7 @@ subroutine atom_psd_core_radii(rc, cfac, rcfac, cfactau, rc_tab,         &
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
 
-  integer, parameter                ::  mxdlc = 4                        !  hard coded maximum valence angular momentum
+  integer, parameter                ::  MXDLC = 4                        !  hard coded maximum valence angular momentum
 
 ! input
 
@@ -31,13 +31,14 @@ subroutine atom_psd_core_radii(rc, cfac, rcfac, cfactau, rc_tab,         &
 
 ! output
 
-  real(REAL64), intent(out)         ::  rc(0:mxdlc)                      !<  core radius r_c(l)
+  real(REAL64), intent(out)         ::  rc(0:MXDLC)                      !<  core radius r_c(l)
   real(REAL64), intent(out)         ::  cfac                             !<  criteria for pseudo-core charge
   real(REAL64), intent(out)         ::  rcfac                            !<  pseudo-core radius
   real(REAL64), intent(out)         ::  cfactau                          !<  core correction factor for kinetic energy density
 
-  real(REAL64), intent(out)         ::  rc_tab(0:mxdlc)                  !<  tabulated core radii
-  real(REAL64), intent(out)         ::  rz(0:mxdlc), rx(0:mxdlc)         !<  avearge zero and extrma for l
+  real(REAL64), intent(out)         ::  rc_tab(0:MXDLC)                  !<  tabulated core radii
+  real(REAL64), intent(out)         ::  rz(0:MXDLC)                      !<  average zero for l
+  real(REAL64), intent(out)         ::  rx(0:MXDLC)                      !<  average extrema for l
 
   integer, intent(out)              ::  lpmax                            !<  maximum value of l in pseudopotentials
 
@@ -83,7 +84,7 @@ subroutine atom_psd_core_radii(rc, cfac, rcfac, cfactau, rc_tab,         &
     rcfac = ZERO
     cfactau = ONE
 
-    do l = 0,mxdlc
+    do l = 0,MXDLC
       rc(l) = rc_tab(l)
     enddo
 
@@ -94,9 +95,9 @@ subroutine atom_psd_core_radii(rc, cfac, rcfac, cfactau, rc_tab,         &
 
   endif
 
-  call atom_psd_max_zero(rz, rx, mxdlc, iowrite, ioae, fileae)
+  call atom_psd_max_zero(rz, rx, MXDLC, iowrite, ioae, fileae)
 
-  do l = 0,mxdlc
+  do l = 0,MXDLC
     if(rc(l) > 0.0001) lpmax = l
   enddo
 

@@ -49,10 +49,9 @@ subroutine atom_kb_test_start(nameat, ititle, icorr, ispp,               &
 
   integer, intent(in)               ::  ni(mxdorb)                       !<  valence principal quantum number
   integer, intent(in)               ::  li(mxdorb)                       !<  valence angular quantum number
-  real(REAL64), intent(in)          ::  zd(mxdorb), zu(mxdorb)           !<  occupation of valence down and up orbitals
+  real(REAL64), intent(in)          ::  zd(mxdorb)                       !<  occupation of valence down orbitals
+  real(REAL64), intent(in)          ::  zu(mxdorb)                       !<  occupation of valence up orbitals
   real(REAL64), intent(in)          ::  evd(mxdorb)                      !<  default eigenvalue
-
-
 
 ! output
 
@@ -71,7 +70,6 @@ subroutine atom_kb_test_start(nameat, ititle, icorr, ispp,               &
   integer, intent(inout)            ::  nval                             !<  number of valence orbitals
 
   character(len=1), intent(inout)   ::  ispp                             !<  spin polarization  ' ', 's', 'r'
-
 
 ! local
 
@@ -236,4 +234,5 @@ subroutine atom_kb_test_start(nameat, ititle, icorr, ispp,               &
   enddo
 
   return
+
 end subroutine atom_kb_test_start

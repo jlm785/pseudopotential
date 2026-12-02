@@ -50,7 +50,8 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
   character(len=1), intent(out)     ::  ispp                             !<  ' ' non-relativistic, 'r' relativistic
   integer, intent(out)              ::  ncore                            !<  number of core orbitals
   integer, intent(out)              ::  nval                             !<  number of valence orbitals
-  integer, intent(out)              ::  no(LC+1), lo(LC+1)               !<  valence configuration
+  integer, intent(out)              ::  no(LC+1)                         !<  principal quantum numbers of the valence configuration
+  integer, intent(out)              ::  lo(LC+1)                         !<  angular momenta of the valence configuration
   real(REAL64), intent(out)         ::  zo(LC+1)                         !<  occupation
   real(REAL64), intent(out)         ::  rc(0:LC)                         !<  core radii for angular momentum l
   character(len=2), intent(out)     ::  pcc                              !<  no pcc: pg; pcc: pe.

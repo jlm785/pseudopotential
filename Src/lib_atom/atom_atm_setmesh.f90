@@ -8,15 +8,15 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      6.013
-!>  \date         22 June 2021
+!>  \date         18 July 2019, 22 June 2021
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_setmesh(iowrite, aa, bb, znuc, rmax,                 &
            nr, r, drdi, d2rodr,                                          &
            mxdnr)
 
-! written 18 July 2019. JLM
-! jlm  version 6.013
+! extracted from previous code 18 July 2019. JLM
+! indentation, 22 June 2021.  JLM
 
 
   implicit none
@@ -29,7 +29,8 @@ subroutine atom_atm_setmesh(iowrite, aa, bb, znuc, rmax,                 &
 
   integer, intent(in)               ::  mxdnr                            !<  dimension of the number of radial points
 
-  real(REAL64), intent(in)          ::  aa, bb                           !<  grid parameters, r(i) =(exp(-aa)/znuc)*(exp((i-1)/bb)-1)
+  real(REAL64), intent(in)          ::  aa                               !<  grid parameter, r(i) =(exp(-aa)/znuc)*(exp((i-1)/bb)-1)
+  real(REAL64), intent(in)          ::  bb                               !<  grid parameter, r(i) =(exp(-aa)/znuc)*(exp((i-1)/bb)-1)
   real(REAL64), intent(in)          ::  znuc                             !<  nuclear charge
   real(REAL64), intent(in)          ::  rmax                             !<  r(i) does not exceed rmax
 
@@ -43,7 +44,7 @@ subroutine atom_atm_setmesh(iowrite, aa, bb, znuc, rmax,                 &
 
 ! local variables
 
-  real(REAL64)       ::  a, b                                            !<  r(i) = a*(exp(b*(i-1))-1)
+  real(REAL64)       ::  a, b                                            !   r(i) = a*(exp(b*(i-1))-1)
   integer            ::  imax
 
 ! constants

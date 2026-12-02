@@ -41,48 +41,60 @@ subroutine atom_plot_outdat (iost, nmax, numw, nump, nftp,               &
   integer, intent(inout)            ::  iw                               !<  number of true wave-functions
   character(len=12), intent(in)     ::  labelw(numw)                     !<  label of true wave-functions
   integer, intent(in)               ::  numbw(numw)                      !<  index of true wave-functions
-  real(REAL64), intent(in)          ::  wx(nmax,numw), wy(nmax,numw)     !<  true wave-functions
+  real(REAL64), intent(in)          ::  wx(nmax,numw)                    !<  true wave-functions, radial points
+  real(REAL64), intent(in)          ::  wy(nmax,numw)                    !<  true wave-functions, values
 
   integer, intent(in)               ::  ip                               !<  number of pseudo-wave-functions
   character(len=12), intent(in)     ::  labelp(numw)                     !<  label of pseudo-wave-functions
-!  integer, intent(in)               ::  numbp(numw)                      !<  index of pseudo-wave-functions
-!  real(REAL64), intent(in)          ::  px(nmax,numw), py(nmax,numw)     !<  pseudo wave-functions
   real(REAL64), intent(in)          ::  py(nmax,numw)                    !<  pseudo wave-functions
 
   integer, intent(in)               ::  iv                               !<  number of pseudo-potentials
   character(len=12), intent(in)     ::  labelv(nump)                     !<  label of pseudo-potentials
   integer, intent(in)               ::  numbv(nump)                      !<  index of pseudo-potentials
-  real(REAL64), intent(in)          ::  vx(nmax,nump), vy(nmax,nump)     !<  pseudo-potentials
+  real(REAL64), intent(in)          ::  vx(nmax,nump)                    !<  pseudo-potentials, radial points
+  real(REAL64), intent(in)          ::  vy(nmax,nump)                    !<  pseudo-potentials, values
 
   integer, intent(in)               ::  ifp                              !<  number of pseudo-potentials transforms
   character(len=12), intent(in)     ::  labelf(nump)                     !<  label of pseudo-potentials transforms
   integer , intent(in)              ::  numbf(nump)                      !<  index of pseudopotentials transforms
-  real(REAL64), intent(in)          ::  fx(nftp,nump), fy(nftp,nump)     !<  pseudo-potentials transforms
+  real(REAL64), intent(in)          ::  fx(nftp,nump)                    !<  pseudo-potentials transforms, wave-vectors
+  real(REAL64), intent(in)          ::  fy(nftp,nump)                    !<  pseudo-potentials transforms, values
 
   integer , intent(in)              ::  ifw                              !<  number of pseudo-wave-function transforms
   character(len=12), intent(in)     ::  labelfw(nump)                    !<  label of pseudo-wave-function transforms
   integer , intent(in)              ::  numbfw(nump)                     !<  index of pseudo-wave-function transforms
-  real(REAL64), intent(in)          ::  fwx(nftp,nump), fwy(nftp,nump)   !<  pseudo-wave-function transforms
+  real(REAL64), intent(in)          ::  fwx(nftp,nump)                   !<  pseudo-wave-function transforms, wave-vectors
+  real(REAL64), intent(in)          ::  fwy(nftp,nump)                   !<  pseudo-wave-function transforms, values
 
 ! charge (d) and kinetic energy (t) densities, 1: AE valence, 2: pseudo valence,
 ! 3: AE core, 4: partial core.
 
   integer, intent(in)               ::  numbd(4)                         !<  number of points of the charge densities
-  real(REAL64), intent(in)          ::  dx(nmax,4), dy(nmax,4)           !<  charge densities
-  integer, intent(in)               ::  ide, idp                         !<  number of all-electron (1,3) and pseudo (2,4) charge densities
-  character(len=12), intent(in)     ::  labelde(2), labeldp(2)           !<  labels of all-electron and pseudo charge densities
+  real(REAL64), intent(in)          ::  dx(nmax,4)                       !<  charge densities, radial points
+  real(REAL64), intent(in)          ::  dy(nmax,4)                       !<  charge densities, values
+  integer, intent(in)               ::  ide                              !<  number of all-electron charge densities (1,3)
+  integer, intent(in)               ::  idp                              !<  number of pseudo charge densities (2,4)
+  character(len=12), intent(in)     ::  labelde(2)                       !<  labels of all-electron charge densities
+  character(len=12), intent(in)     ::  labeldp(2)                       !<  labels of pseudo charge densities
 
   integer, intent(in)               ::  numbt(4)                         !<  number of points of the kinetic energy densities
-  real(REAL64), intent(in)          ::  tx(nmax,4), ty(nmax,4)           !<  kinetic energy densities
-  integer, intent(in)               ::  ite, itp                         !<  number of all-electron (1,3) and pseudo (2,4) kinetic energy densities
-  character(len=12), intent(in)     ::  labelte(2), labeltp(2)           !<  labels of all-electron and pseudo kinetic energy densities
+  real(REAL64), intent(in)          ::  tx(nmax,4)                       !<  kinetic energy densities, radial points
+  real(REAL64), intent(in)          ::  ty(nmax,4)                       !<  kinetic energy densities, values
+  integer, intent(in)               ::  ite                              !<  number of all-electron kinetic energy densities (1,3)
+  integer, intent(in)               ::  itp                              !<  number of pseudo kinetic energy densities (2,4)
+  character(len=12), intent(in)     ::  labelte(2)                       !<  labels of all-electron kinetic energy densities
+  character(len=12), intent(in)     ::  labeltp(2)                       !<  labels of pseudo kinetic energy densities
 
 ! output
 
-  real(REAL64), intent(out)         ::  yminwp, ymaxwp, yminv            !<  min and max
+  real(REAL64), intent(out)         ::  yminwp                           !<  minimum of y in the wave-function plots
+  real(REAL64), intent(out)         ::  ymaxwp                           !<  maximum of y in the wave-function plots
+  real(REAL64), intent(out)         ::  yminv                            !<  minimum of y in the pseudopotential plot
   real(REAL64), intent(out)         ::  xmaxd                            !<  x range of the density plots
-  real(REAL64), intent(out)         ::  ymind, ymaxd                     !<  y range (log scale) of the charge densities
-  real(REAL64), intent(out)         ::  ymint, ymaxt                     !<  y range (log scale) of the kinetic energy densities
+  real(REAL64), intent(out)         ::  ymind                            !<  minimum of the y range (log scale) of the charge densities
+  real(REAL64), intent(out)         ::  ymaxd                            !<  maximum of the y range (log scale) of the charge densities
+  real(REAL64), intent(out)         ::  ymint                            !<  minimum of the y range (log scale) of the kinetic energy densities
+  real(REAL64), intent(out)         ::  ymaxt                            !<  maximum of the y range (log scale) of the kinetic energy densities
 
 ! local variables
 

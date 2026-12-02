@@ -16,8 +16,8 @@ subroutine atom_psd_ifcore(ioread, filein, ioae, fileae,                 &
 
 ! input
 
-  integer, intent(in)               ::  ioread                           !  default tape for reading
-  character(len=*), intent(in)      ::  filein                           !  name of default tape for reading
+  integer, intent(in)               ::  ioread                           !<  default tape for reading
+  character(len=*), intent(in)      ::  filein                           !<  name of default tape for reading
 
   integer, intent(in)               ::  ioae                             !<  default tape for writing
   character(len=*), intent(in)      ::  fileae                           !<  name of default tape for all-electron results

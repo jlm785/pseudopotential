@@ -43,7 +43,8 @@ subroutine atom_psd_tm2_inbrac(x1, x2, lfound,                           &
 
 ! input and output
 
-  real(REAL64), intent(inout)       ::  x1, x2                           !<  values of gamma, x1 is the initial guess
+  real(REAL64), intent(inout)       ::  x1                               !<  value of gamma at one end of the interval, the initial guess
+  real(REAL64), intent(inout)       ::  x2                               !<  value of gamma at the other end of the interval
 
   real(REAL64), intent(inout)       ::  rpsi(mxdnr)                      !<  r*psi
 

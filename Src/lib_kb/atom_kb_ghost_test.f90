@@ -46,7 +46,7 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
 
 ! input and output
 
-  character(len=10), intent(inout)     :: irayps(4)                      !  type of pseudopotential
+  character(len=10), intent(inout)     :: irayps(4)                      !<  type of pseudopotential
 
 ! local variables
 

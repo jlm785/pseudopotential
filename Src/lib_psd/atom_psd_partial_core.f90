@@ -58,7 +58,7 @@ subroutine atom_psd_partial_core(ifcore, ispp, cfac, rcfac, cfactau,     &
 
 ! output
 
-  real(REAL64), intent(out)         ::  zratio
+  real(REAL64), intent(out)         ::  zratio                           !<  zion / zval (zero if zval = 0)
   real(REAL64), intent(out)         ::  zion                             !<  pseudo-potential core charge
   real(REAL64), intent(out)         ::  zval                             !<  valence charge
 

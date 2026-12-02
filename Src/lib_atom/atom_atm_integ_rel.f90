@@ -12,14 +12,13 @@ subroutine atom_atm_integ_rel(nbegin, nend, r, drdi,                     &
         v, ev, ka, ar, br, fanctp,                                       &
         iowrite, mxdnr)
 
-! written June 2021 based on Sverre Froyen
-! code as modified by Norm Troullier
-
-! jlm version 6.013
+! written June 2021 based on Sverre Froyen code as modified by Norm Troullier
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
+
+! input
 
   integer, intent(in)               ::  mxdnr                            !<  dimension of the number of radial points
 
@@ -34,11 +33,16 @@ subroutine atom_atm_integ_rel(nbegin, nend, r, drdi,                     &
   real(REAL64), intent(in)          ::  v(mxdnr)                         !<  effective potential (RYDBERG)
   real(REAL64), intent(in)          ::  ev                               !<  orbital energy
 
-  integer, intent(in)               ::  ka
+  integer, intent(in)               ::  ka                               !<  -l or l+1 (as kappa in the Dirac equation)
+
+! input and output
 
   real(REAL64), intent(inout)       ::  ar(mxdnr)                        !<  major component radial wave-function u = rR(r)
   real(REAL64), intent(inout)       ::  br(mxdnr)                        !<  minor component (integral ar**2 + br**2 = 1)
-  real(REAL64), intent(out)         ::  fanctp
+
+! output
+
+  real(REAL64), intent(out)         ::  fanctp                           !<  derivative d ar / d i at the last point nend
 
 ! local variables
 
@@ -49,9 +53,10 @@ subroutine atom_atm_integ_rel(nbegin, nend, r, drdi,                     &
   real(REAL64)       ::  arc, brc
   real(REAL64)       ::  faj, fbj
 
+! it would be more elegant to have a small array, but it would not be thread safe.
+
   real(REAL64)       ::  faj0,faj1,faj2,faj3,faj4,faj5                   !  6 values of arprime
   real(REAL64)       ::  fbj0,fbj1,fbj2,fbj3,fbj4,fbj5                   !  6 values of brprime
-! it would be more elegant to have a small array, but it would not be thread safe.
 
 ! constants
 

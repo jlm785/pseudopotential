@@ -33,7 +33,8 @@ subroutine atom_kb_psd_out_real(iopsd, filepsd,                          &
   character(len=2), intent(in)      ::  icorr                            !<  correlation used in the calculation
   character(len=3), intent(in)      ::  irel                             !<  flag for relativistic (r) or spin-polarized (s) original calculation
   character(len=4), intent(in)      ::  nicore                           !<  flag for core correction
-  character(len=10), intent(in)     ::  irdate, irvers                   !<  date and version of original calculation
+  character(len=10), intent(in)     ::  irdate                           !<  date of original calculation
+  character(len=10), intent(in)     ::  irvers                           !<  version of original calculation
   character(len=10), intent(in)     ::  irayps(4)                        !<  type of pseudopotential
   character(len=10), intent(in)     ::  psdtitle(20)                     !<  pseudopotential parameters
 
@@ -41,7 +42,8 @@ subroutine atom_kb_psd_out_real(iopsd, filepsd,                          &
   integer, intent(in)               ::  lo(mxdl+1,-1:1)                  !<  angular momentum of orbital
 
   integer, intent(in)               ::  nr                               !<  number of points in the radial grid
-  real(REAL64), intent(in)          ::  a,b                              !<  constants used to generate the radial grid
+  real(REAL64), intent(in)          ::  a                                !<  r(i) = a*(exp(b*(i-1))-1)
+  real(REAL64), intent(in)          ::  b                                !<  r(i) = a*(exp(b*(i-1))-1)
   real(REAL64), intent(in)          ::  r(mxdnr)                       !<  radial grid points   r(i) = a*(exp(b*i)-1), i=1,...,nr
 
   real(REAL64), intent(in)          ::  zion                             !<  ionic charge
