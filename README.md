@@ -41,7 +41,7 @@ The code is self-contained, it only needs a Fortran compiler.  `gnuplot` is used
 
 ## Documentation
 
-- `Doc/UserGuide/user_guide.pdf`: installation, running the code, the `atom.dat` input file and computational details.
+- User guide: installation, running the code, the `atom.dat` input file and computational details.  The PDF of the latest release is [user_guide.pdf](https://github.com/jlm785/pseudopotential/releases/latest/download/user_guide.pdf); for the current version run `pdflatex user_guide` (twice) in `Doc/UserGuide`.
 - `Doc/Other_docs/files_and_units.md`: the files used by the programs.
 - Source code documentation can be generated with doxygen (`Doc/doxy/Doxyfile`).
 
