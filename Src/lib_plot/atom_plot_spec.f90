@@ -4,7 +4,7 @@
 !>
 !>  \author       claude+JlMartins
 !>  \version      6.2.1
-!>  \date         25 October 2026, 30 November 2026.
+!>  \date         25 October 2026, 10 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
@@ -16,6 +16,7 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 ! reference line of kbte at the tolerance of atom_kb_sub (TOLTAU). 17 November 2026. claude+JLM
 ! basis functions (bas) moved to atom_plot_kb_bas_spec. 29 November 2026. claude+JLM
 ! log derivatives (log, ln) moved to atom_plot_ln_spec. 30 November 2026. claude+JLM
+! kbte reference line 0.05 -> 0.03 Ry (TOLTAU). 10 December 2026. claude+JLM
 
 ! Same arguments as atom_plot_command (without lpdf).
 ! All figures of atom_plot_command are implemented, unknown figures
@@ -240,7 +241,7 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
     write(iotape,'("hline = 0.0004")')
     write(iotape,'("hline = 0.005")')
   elseif(sfname == 'kbte') then
-    write(iotape,'("hline = 0.05")')
+    write(iotape,'("hline = 0.03")')
   elseif(sfname == 'kbtc' .or. sfname == 'dens' .or. sfname == 'taur') then
     continue
   else

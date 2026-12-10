@@ -1144,10 +1144,10 @@ in the plane-wave code,
 \label{sec:kb-cutoffs}
 followed by the cutoff for the partial core kinetic energy density, $q^2/2$ (Ha) for the
 smallest $q$ where its truncation error $\Delta \tau_c(q)$ (figure \texttt{kbte}, Section~\ref{sec:run-show-KB})
-is below 0.05~Ry, a provisional value, with the volume $\Omega$ used for the error.
+is below 0.03~Ry, a provisional value, with the volume $\Omega$ used for the error.
 \begin{verbatim}
-   partial core tau cutoff           98  Ha
-   (error of tau_c 5.0E-02 Ry in  256.0 bohr^3)
+   partial core tau cutoff           84  Ha
+   (error of tau_c 3.0E-02 Ry in  256.0 bohr^3)
 \end{verbatim}
 If $\Delta \tau_c$ is still above the tolerance at the
 end of the Fourier grid ($q = 40$~bohr$^{-1}$) the cutoff is extrapolated with the $q^{-5}$ tail
@@ -1156,7 +1156,9 @@ the wave-functions, the corresponding wave-function cutoff is one fourth of this
 The three cutoffs are also written in the title of \textit{Xy}\texttt{\_POTKB\_F.DAT}.
 As of version 6.2.1 the suggested value of the partial core tau cutoff is still
 ``work in progress'', and should be considered a starting point for the determination
-of the tau cutoff.  The suggestions for the plane-wave cutoff should be reliable,
+of the tau cutoff.  For the elements of groups 8--12 the error has a shoulder between
+about 0.03 and 0.06~Ry, and there the suggestion depends strongly on the tolerance.
+The suggestions for the plane-wave cutoff should be reliable,
 but for phonon calculations the ``pressure'' cutoff should be increased.
 
 The code will next
@@ -1284,7 +1286,7 @@ which by Parseval and Cauchy-Schwarz is an upper bound of $\int_\Omega |\tau_c(\
 in the volume $\Omega$ of the sphere that contains 90\% of the valence charge, shown in the legend.
 For elemental solids the Wigner-Seitz radius is on average 0.84 of this radius.
 A finite volume is needed because the sharp truncation leaves ripples $\propto \cos(qr)/r^2$.
-% It is in Rydberg as \texttt{kbek}, and the reference line at 0.05~Ry (provisional) gives the
+% It is in Rydberg as \texttt{kbek}, and the reference line at 0.03~Ry (provisional) gives the
 % partial core tau cutoff printed after the suggested range of kinetic energy cutoff.  The part beyond the last point
 % of the Fourier grid is estimated from the $q^{-5}$ tail.  If the partial core kinetic energy
 % density is in a plane-wave code on the grid of the density, its cutoff is twice the $q$ of the wave-functions.

@@ -2,7 +2,7 @@
 !>
 !>  \author       Peter Schuster, Manuel Maria Alemany, Jose Luis Martins, claude
 !>  \version      6.2.1
-!>  \date         April 1993, January 2000, 9 August 2021, 30 November 2026.
+!>  \date         April 1993, January 2000, 9 August 2021, 10 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
@@ -16,6 +16,7 @@ subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
 ! reference line of kbte at the tolerance of atom_kb_sub (TOLTAU). 17 November 2026. claude+JLM
 ! basis functions (bas) moved to atom_plot_kb_bas_command. 29 November 2026. claude+JLM
 ! log derivatives (log, ln) moved to atom_plot_ln_command. 30 November 2026. claude+JLM
+! kbte reference line 0.05 -> 0.03 Ry (TOLTAU). 10 December 2026. claude+JLM
 
   implicit none
 
@@ -287,7 +288,7 @@ subroutine atom_plot_command(iotape, sfname, nlabel, zion, lcentr, lpdf, &
 
   elseif(sfname == 'kbte') then
 
-    write(iotape,'("0.05 w li ls 6  notitle")')
+    write(iotape,'("0.03 w li ls 6  notitle")')
 
   elseif(sfname /= 'kbek') then
 

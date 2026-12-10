@@ -3,7 +3,7 @@
 !>
 !>  \author       J.M.Soler
 !>  \version      6.013
-!>  \date         January 97, 22 June 2021
+!>  \date         January 97, 10 December 2026
 !>  \copyright    GNU Public License v2
 
 subroutine atom_xc_pzc( nspin, dens, epsc, vc )
@@ -19,6 +19,10 @@ subroutine atom_xc_pzc( nspin, dens, epsc, vc )
 ! converted to f90, April 2018
 ! removed exchange
 ! cleanup and new interface, July 2019. JLM
+! changed the values of C004, C0232, C0014 and C0096 to remove the discontinuity
+!   at rs=1 (as in libxc LDA_C_PZ_MOD, with misprint of C0014 corrected),
+!   constants of vc derived from those of epsc.
+!   10 December 2026. JLM+claude
 ! jlm  version 6.00
 
 
@@ -59,12 +63,6 @@ subroutine atom_xc_pzc( nspin, dens, epsc, vc )
   real(REAL64), parameter   ::  TFTM = (2*ONE)**FTRD - 2*ONE
   real(REAL64), parameter   ::  CRS  = (3 / (4*PI))**TRD
 
-  real(REAL64), parameter   ::  CON2 = 0.008_REAL64 / 3
-  real(REAL64), parameter   ::  CON3 = 0.3502_REAL64 / 3
-  real(REAL64), parameter   ::  CON4 = 0.0504_REAL64 / 3
-  real(REAL64), parameter   ::  CON5 = 0.0028_REAL64 / 3
-  real(REAL64), parameter   ::  CON6 = 0.1925_REAL64 / 3
-  real(REAL64), parameter   ::  CON7 = 0.0206_REAL64 / 3
   real(REAL64), parameter   ::  CON8 = 9.7867_REAL64 / 6
   real(REAL64), parameter   ::  CON9 = 1.0444_REAL64 / 3
   real(REAL64), parameter   ::  CON10 = 7.3703_REAL64 / 6
@@ -76,14 +74,29 @@ subroutine atom_xc_pzc( nspin, dens, epsc, vc )
   real(REAL64), parameter   ::  C1P398 = 1.3981_REAL64
   real(REAL64), parameter   ::  C2611 = 0.2611_REAL64
   real(REAL64), parameter   ::  C1686 = 0.1686_REAL64
+
+! C004, C0232, C0014 and C0096 (0.004, 0.0232, 0.0014 and 0.0096 rydberg in
+! the paper) are twice the hartree values of libxc LDA_C_PZ_MOD, for which epsc
+! and vc are continuous at rs = 1.  C0014 corrects a misprint in libxc, which has
+! 0.00069255121311694 (vcf jumps by 3.3E-6 rydberg) instead of 0.00069755121311694.
+
   real(REAL64), parameter   ::  C0622 = 0.0622_REAL64
-  real(REAL64), parameter   ::  C004 = 0.004_REAL64
+  real(REAL64), parameter   ::  C004 = 2*0.0020191519406228_REAL64
   real(REAL64), parameter   ::  C096 = 0.096_REAL64
-  real(REAL64), parameter   ::  C0232 = 0.0232_REAL64
+  real(REAL64), parameter   ::  C0232 = 2*0.0116320663789130_REAL64
   real(REAL64), parameter   ::  C0311 = 0.0311_REAL64
-  real(REAL64), parameter   ::  C0014 = 0.0014_REAL64
+  real(REAL64), parameter   ::  C0014 = 2*0.00069755121311694_REAL64
   real(REAL64), parameter   ::  C0538 = 0.0538_REAL64
-  real(REAL64), parameter   ::  C0096 = 0.0096_REAL64
+  real(REAL64), parameter   ::  C0096 = 2*0.00480126353790614_REAL64
+
+! vc = epsc - (rs/3) d epsc / d rs  for rs < 1
+
+  real(REAL64), parameter   ::  CON2 = 2*C004 / 3
+  real(REAL64), parameter   ::  CON3 = C096 + C0622 / 3
+  real(REAL64), parameter   ::  CON4 = (2*C0232 + C004) / 3
+  real(REAL64), parameter   ::  CON5 = 2*C0014 / 3
+  real(REAL64), parameter   ::  CON6 = C0538 + C0311 / 3
+  real(REAL64), parameter   ::  CON7 = (2*C0096 + C0014) / 3
 
 ! counters
 
