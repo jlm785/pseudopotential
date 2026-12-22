@@ -393,7 +393,10 @@ file & code \\
 
 Notice that \textit{Xy}\texttt{.psf} and \textit{Xy}\texttt{\_POTRE.DAT} are very similar.
 The first part of the internal file \texttt{psd.pot} is similar to those, however it includes at the end the information
-about the partial core kinetic energy density.
+about the partial core kinetic energy density, and, only if there are any, the reference energies that
+\texttt{kb\_conv.exe} cannot find by itself: the fixed energies of empty orbitals, and the energies of
+the two orbitals of a channel generated with the multiple reference scheme.
+Older versions of \texttt{kb\_conv.exe} ignore that last section, and files without it are read as before.
 Finally, you get many graphics related files, \texttt{*.pdf} and \texttt{*.gp},
 and a few \texttt{*.dat} internal data files.
 For details see the description of running the code step by step below.
@@ -1032,6 +1035,9 @@ of the core, and the partial core of the pseudopotential.  They are not multipli
 which would hide a cusp at the nucleus (bad for the convergence of Fourier transforms).
 The kinetic energy density is the positive definite $\tau = \sum_i f_i |\nabla \psi_i|^2$,
 in Rydberg units.  Its integral is the kinetic energy.
+In a relativistic calculation $\psi_i$ are the Dirac spinors and the sum includes
+both the major and minor components, the definition used for the core states
+by Doumont, Tran and Blaha\footnote{J.\ Doumont, F.\ Tran and P.\ Blaha, Phys.\ Rev.\ B 105, 195138 (2022)}.
 
 
 \subsubsection{Applying the Kleinman-Bylander transformation}
@@ -1733,10 +1739,15 @@ orbital)
 	(There are two f input descriptors to allow the input of ``up''
 	and ``down'' occupations in spin-polarized calculations (see
 	example below)).
-	There is a third floating point number that can fix the value of the energy of the orbital
-	if it is empty.
-	It has not been used in years, it is not propagated to the pseudopotential
-	generation; forget it exists.
+	A third floating point number fixes the energy (in Rydberg) of the orbital if it is empty;
+	zero (or blank) means the usual eigenvalue.
+	The orbital is then integrated outwards at that energy (up to 10 bohr) instead of being an
+	eigenstate.  This is useful for an unbound empty orbital, whose eigenvalue is a
+	nearly null positive energy that depends on the size of the radial grid (a state of the ``box'').
+	The pseudopotential of that channel is generated at the fixed energy, and the
+	Kleinman-Bylander projector uses the same reference energy
+	(see the description of \texttt{psd.pot} below).
+	A fixed energy of an occupied orbital is ignored.
 
 	The valence orbitals can be given in any order.  The same orbital
 	cannot be given twice, nor can a valence orbital be one of the core orbitals

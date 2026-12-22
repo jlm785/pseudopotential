@@ -1,8 +1,8 @@
-!>  main subroutine to generate a pseudopotential
+!>  Main subroutine to generate a pseudopotential
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         April 1990, 24 March 2026, 17 November 2026.
+!>  \version      6.2.1
+!>  \date         April 1990, 24 March 2026, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
@@ -25,14 +25,15 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
 ! ispp compared with the tested pseudopotentials. 15 November 2026. claude
 ! valence charge and kinetic energy densities for the plots. 16 November 2026. claude+JLM
 ! form of the partial core kinetic energy density (atom_psd_partial_core), always 'r2r4'. 17 November 2026. claude+JLM
+! empty orbitals with a fixed energy (atom.dat) are pseudized at that energy, which is written to psd.pot. 22 December 2026. claude
 
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
 
-  integer, parameter                ::  mxdlc = 4                        !  hard coded maximum valence angular momentum
-  integer, parameter                ::  mxdnw = 2                        !  hard coded dimension of number of wave-functions same l
+  integer, parameter                ::  MXDLC = 4                        !  hard coded maximum valence angular momentum
+  integer, parameter                ::  MXDNW = 2                        !  hard coded dimension of number of wave-functions same l
   integer, parameter                ::  MXDVAR = 9                       !  maximum number of tested pseudopotentials of an element
 
 ! input
@@ -53,7 +54,7 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
   integer, intent(in)               ::  ioplot                           !<  default tape for plot file
   character(len=*), intent(in)      ::  fileplot                         !<  name of default tape for plot file
 
-  real(REAL64), intent(inout)       ::  rc(0:mxdlc)                      !<  core radius r_c(l).  Rounded up.
+  real(REAL64), intent(inout)       ::  rc(0:MXDLC)                      !<  core radius r_c(l).  Rounded up.
   integer , intent(in)              ::  ifcore                           !<  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended.
   real(REAL64), intent(in)          ::  cfac                             !<  criteria for pseudo-core charge
   real(REAL64), intent(in)          ::  rcfac                            !<  pseudo-core radius
@@ -146,8 +147,8 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
   real(REAL64), allocatable         ::  cdpsd(:,:)                       !  pseudo-charge density
 
   real(REAL64), allocatable         ::  ev(:)                            !  orbital energy
-  real(REAL64), allocatable         ::  evi(:)                           !  orbital energy
-  real(REAL64), allocatable         ::  ev_ae(:)                         !  orbital energy
+  real(REAL64), allocatable         ::  evi(:)                           !  fixed energy of an empty orbital (zero if not fixed)
+  real(REAL64), allocatable         ::  ev_ae(:)                         !  orbital energy in the all-electron file
 
   real(REAL64), allocatable         ::  rpsi_ps(:,:,:,:)                 !  r*pseudo-wave-function
   real(REAL64), allocatable         ::  rpsi_ae(:,:,:,:)                 !  r*all-electron-wave-function (major component if relativistic)
@@ -163,6 +164,9 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64
   real(REAL64), parameter    ::  PI = 4*atan(1.0_REAL64)
+  real(REAL64), parameter    ::  EVTOL = 1.0E-6_REAL64                   !  an empty orbital has a fixed energy if the eigenvalue differs by more
+
+  real(REAL64), parameter    ::  EPS = 1.0E-20_REAL64
 
 ! counter
 
@@ -205,15 +209,15 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
   allocate(evi(mxdorb))
   allocate(ev_ae(mxdorb))
 
-  allocate(rpsi_ps(mxdnr,mxdnw,0:mxdlc,-1:1))
-  allocate(rpsi_ae(mxdnr,mxdnw,0:mxdlc,-1:1))
-  allocate(br_ae(mxdnr,mxdnw,0:mxdlc,-1:1))
+  allocate(rpsi_ps(mxdnr,MXDNW,0:MXDLC,-1:1))
+  allocate(rpsi_ae(mxdnr,MXDNW,0:MXDLC,-1:1))
+  allocate(br_ae(mxdnr,MXDNW,0:MXDLC,-1:1))
 
   allocate(v(mxdnr))
 
-  allocate(vscr(mxdnr,0:mxdlc,-1:1))
+  allocate(vscr(mxdnr,0:MXDLC,-1:1))
 
-  allocate(vpsd(mxdnr,0:mxdlc,-1:1))
+  allocate(vpsd(mxdnr,0:MXDLC,-1:1))
 
 ! reads atomic data
 
@@ -234,16 +238,16 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
       ispp, norb, ncore, no, lo, zo,                                    &
       rc, ifcore, cfac, rcfac, cfactau,                                 &
       label, nvar, vlist, status, lrctab,                               &
-      mxdorb, mxdlc, MXDVAR)
+      mxdorb, MXDLC, MXDVAR)
 
 ! fills indv, indx
 
-  allocate(indv(0:mxdlc,-1:1))
-  allocate(indx(mxdnw,0:mxdlc,-1:1))
-  allocate(nindx(0:mxdlc,-1:1))
+  allocate(indv(0:MXDLC,-1:1))
+  allocate(indx(MXDNW,0:MXDLC,-1:1))
+  allocate(nindx(0:MXDLC,-1:1))
 
   call atom_psd_ind(indv, indx, nindx, lcmax, norb, ncore, lo, iso,  &
-        mxdorb, mxdlc, mxdnw)
+        mxdorb, MXDLC, MXDNW)
 
   if(ispp == 'r' .or. ispp == 's') then
     isplot = 1
@@ -253,6 +257,10 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
 
 ! reconstructs all-electron functions
 ! and the all-electron valence charge and kinetic energy densities (as atom_atm_scf for the core)
+
+! The energy of an empty orbital may have been fixed in atom.dat (atom_atm_dsolv2).
+! It is not marked in the all-electron file, but the eigenvalue search
+! then moves the energy, and the orbital is integrated at the fixed energy.
 
   cdv_ae = ZERO
   tauv_ae = ZERO
@@ -268,6 +276,20 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
             no(i), l, is, znuc, ev(i), .FALSE.,                          &
             vionic(:,l,is), vhxc(:,is),                                  &
             iowrite, mxdnr)
+
+        if(abs(zo(i)) < EPS .and. abs(ev(i) - ev_ae(i)) > EVTOL) then
+          write(iowrite,*)
+          write(iowrite,'("  orbital n, l, iso = ",3i3," is empty with ",   &
+             &  "a fixed energy ",f12.6," Ry (eigenvalue ",f12.6," Ry)")')  &
+             no(i), l, is, ev_ae(i), ev(i)
+          ev(i) = ev_ae(i)
+          evi(i) = ev_ae(i)
+          call atom_psd_ae_orb(ispp, nr, r, drdi, d2rodr, v,             &
+              rpsi_ae(:,j,l,is), br_ae(:,j,l,is),                        &
+              no(i), l, is, znuc, ev(i), .TRUE.,                         &
+              vionic(:,l,is), vhxc(:,is),                                &
+              iowrite, mxdnr)
+        endif
 
         call atom_atm_tau(ispp, rpsi_ae(:,j,l,is), br_ae(:,j,l,is),      &
             nr, r, l, is, ev(i), v, tau,                                 &
@@ -432,7 +454,7 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
       nindx, lcmax, rpsi_ps, rpsi_ae, vpsd, zion,                        &
       ifcore, cdv_ae, cdpsd(:,0), cdc_total, cdc,                        &
       tauv_ae, tauv_ps, tauc_total, tauc,                                &
-      mxdnr, mxdlc, mxdnw)
+      mxdnr, MXDLC, MXDNW)
 
 
 ! performs a simple test
@@ -471,24 +493,27 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
       icorr, irel, nicore, iray, psdtitle, siestatitle,                  &
       npot, nr, a, b, r, zion, indv, ifcore,                             &
       vpsd, cdc, cdpsd,  tauc,                                           &
-      cfac, rcfac, ncore+1, norb, lo, rc, zo, rpsi_ps,                   &
-      mxdnr, mxdorb, mxdlc, mxdnw)
+      cfac, rcfac, ncore+1, norb, no, lo, iso, rc, zo, rpsi_ps,          &
+      ev_ae, evi,                                                        &
+      mxdnr, mxdorb, MXDLC, MXDNW)
 
   call atom_psd_out(ioreal, adjustl(trim(nameat))//sfileparsec,          &
       nameat, 'PA',                                                      &
       icorr, irel, nicore, iray, psdtitle, siestatitle,                  &
       npot, nr, a, b, r, zion, indv, ifcore,                             &
       vpsd, cdc, cdpsd, tauc,                                            &
-      cfac, rcfac, ncore+1, norb, lo, rc, zo, rpsi_ps,                   &
-      mxdnr, mxdorb, mxdlc, mxdnw)
+      cfac, rcfac, ncore+1, norb, no, lo, iso, rc, zo, rpsi_ps,          &
+      ev_ae, evi,                                                        &
+      mxdnr, mxdorb, MXDLC, MXDNW)
 
   call atom_psd_out(ioreal, adjustl(trim(nameat))//sfilesiesta,          &
       nameat, 'SI',                                                      &
       icorr, irel, nicore, iray, psdtitle, siestatitle,                  &
       npot, nr, a, b, r, zion, indv, ifcore,                             &
       vpsd, cdc, cdpsd, tauc,                                            &
-      cfac, rcfac, ncore+1, norb, lo, rc, zo, rpsi_ps,                   &
-      mxdnr, mxdorb, mxdlc, mxdnw)
+      cfac, rcfac, ncore+1, norb, no, lo, iso, rc, zo, rpsi_ps,          &
+      ev_ae, evi,                                                        &
+      mxdnr, mxdorb, MXDLC, MXDNW)
 
 ! deallocates arrays
 

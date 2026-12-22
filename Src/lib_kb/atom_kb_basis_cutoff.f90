@@ -4,7 +4,7 @@
 !>
 !>  \author       J.L.Martins+claude
 !>  \version      6.1.0
-!>  \date         30 August 2021, 3 November 2026.
+!>  \date         30 August 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
@@ -19,6 +19,7 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 ! highest available l potential instead of l = 0. 24 October 2026. JLM+claude
 ! second zeta is the relaxed energy derivative (r_bas = 0), up to 4 zeta. 24 October 2026. JLM+claude
 ! r_siesta for all bound l, eshift parameter, basis from atom_kb_basis_rule. 3 November 2026. claude+JLM
+! reference energies of psd.pot read (not used). 22 December 2026. claude
 
   implicit none
 
@@ -98,6 +99,10 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 
   real(REAL64), allocatable         ::  zo(:)                            !  orbital occupation (negative if abesent)
   real(REAL64), allocatable         ::  rc(:)                            !  core radius
+
+  integer, allocatable              ::  nref(:,:)                        !  number of reference energies in psd.pot (not used)
+  real(REAL64), allocatable         ::  evref(:,:,:)                     !  reference energies (not used)
+  logical, allocatable              ::  lfix(:,:,:)                      !  the reference energy is fixed (not used)
 
   real(REAL64), allocatable         ::  rpsib(:)                         !  basis functions
   real(REAL64), allocatable         ::  drpsibdr(:)                      !  d rpsib / d r
@@ -207,6 +212,10 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
   allocate(zo(0:mxdl))
   allocate(rc(0:mxdl))
 
+  allocate(nref(0:mxdl,-1:1))
+  allocate(evref(0:mxdl,-1:1,2))
+  allocate(lfix(0:mxdl,-1:1,2))
+
 ! initialize to zero
 
   r = ZERO
@@ -221,6 +230,7 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          npot, nr, a, b, r, zion, lo, vionic, cdc, cdv, tauc_total,      &
          zo, rc, rpsi(:,:,0),                                            &
+         nref, evref, lfix,                                              &
          lmax, mxdnr, mxdl)
 
   allocate(drdi(mxdnr))
@@ -338,6 +348,10 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 
   deallocate(zo)
   deallocate(rc)
+
+  deallocate(nref)
+  deallocate(evref)
+  deallocate(lfix)
 
   deallocate(ev)
   deallocate(rpsi)

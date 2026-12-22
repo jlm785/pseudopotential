@@ -1,9 +1,9 @@
-!>  generates a pseudopotential using the
+!>  Generates a pseudopotential using the
 !>  improved scheme of N. Troullier and J. L. Martins
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
-!>  \version      6.0.6
-!>  \date         April 1990, 30 June 2021, 1 November 2021.
+!>  \version      6.2.1
+!>  \date         April 1990, 30 June 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_tm2(ispp, nr, r, drdi, lrci,                         &
@@ -28,6 +28,7 @@ subroutine atom_psd_tm2(ispp, nr, r, drdi, lrci,                         &
 ! major modifications, common code with other pseudos separated,  July 2021. JLM
 ! so->iso, vionic, vhxc, cdpsd, vscr. 15, 23 September 2021. JLM
 ! major rewriting. Only one  orbital at a time, 1 November 2021. JLM
+! no extremum (wave-function at a fixed energy below the eigenvalue). 22 December 2026. claude
 
 
  implicit none
@@ -136,7 +137,26 @@ subroutine atom_psd_tm2(ispp, nr, r, drdi, lrci,                         &
   else
     rzero = rz_all(nzero)
   endif
-  rextr = rx_all(nextr)
+
+! a wave-function integrated at a fixed energy below the eigenvalue
+! may grow without a last extremum, rc must then be given
+
+  if(nextr == 0) then
+    rextr = ZERO
+    if(rc <= rzero) then
+      write(6,*)
+      write(6,'("   Stopped in atom_psd_tm2: the all-electron ",        &
+         &  "wave-function has no extremum")')
+      write(6,'("   (fixed energy?), give a core radius larger than ",  &
+         &  f8.3," for l = ",i2)') rzero, lo
+      write(6,*)
+
+      STOP
+
+    endif
+  else
+    rextr = rx_all(nextr)
+  endif
 
   deallocate(rz_all)
   deallocate(rx_all)
@@ -148,11 +168,16 @@ subroutine atom_psd_tm2(ispp, nr, r, drdi, lrci,                         &
 ! if rc(lo(i)) is negative, rc(lo(i)) is percent of way
 ! betweeen rzero and rmax.
 
-  if (rc > rzero) then
-  elseif(rc >= ZERO) then
-    rc = rzero + 0.9*(rextr-rzero)
-  else
-    rc = rzero - rc*(rextr-rzero)
+  if (rc <= rzero) then
+    if(rc >= ZERO) then
+      rc = rzero + 0.9*(rextr-rzero)
+      write(6,*)
+      write(6,*) '  Requested rc is inside the last node'
+      write(6,'(" changed to ",f12.4)') rc
+      write(6,*)
+    else
+      rc = rzero - rc*(rextr-rzero)
+    endif
   endif
 
 ! Find the index for odd grid point closest to rc.

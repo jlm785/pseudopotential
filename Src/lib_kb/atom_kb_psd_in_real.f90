@@ -1,18 +1,23 @@
 !>  reads an output file that is compatible with the parsec and siesta codes
 !>
+!>  The optional last section of psd.pot has the reference energies of
+!>  orbitals with a fixed energy, or in a channel with two orbitals (MRPP).
+!>  They are converted to the channels of kb_conv: j = 0 is the average
+!>  of j = l +- 1/2 if relativistic, and the "up" potential if spin-polarized.
+!>
 !>  \author       J.L.Martins
-!>  \version      6.1.0
-!>  \date         25 May 2012, 8 November 2026.
+!>  \version      6.2.1
+!>  \date         25 May 2012, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_in_real(iotape, fname,                            &
     nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,       &
     npot, nr, a, b, r, zion, lo, vionic, cdc, cdv, tauc_partial,         &
     zo, rc, rpsi_ps,                                                     &
+    nref, evref, lfix,                                                   &
     lmax, mxdnr, mxdl)
 
-! Written JLMartins
-! it is based on FDP modifications in parsec's fork of the code.
+! Written 25 May 2012 based on FDP modifications in parsec's fork of the code, JLMartins
 ! mxdl, mxdnr, 17 Sepember 2021. JLM
 ! psdtitle, 19 May 2022. JLM
 ! tauc, 7 January 2026. JLM
@@ -20,6 +25,7 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
 ! tauc, 5 february 2026. JLM
 ! paranoid check of r against a, b (as other readers). 25 October 2026. claude
 ! list-directed reads, 4 numbers per line, of old (g20.12) and new (es24.16e3) psd.pot. 8 November 2026. claude+JLM
+! reference energies (fixed energies, MRPP), nref, evref, lfix. 22 December 2026. claude
 
   implicit none
 
@@ -75,6 +81,10 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
 
   integer, intent(out)              ::  lmax                             !<  maximum angular momentum for potential
 
+  integer, intent(out)              ::  nref(0:mxdl,-1:1)                !<  number of reference energies in psd.pot for channel (l,2j-2l), 0 if none
+  real(REAL64), intent(out)         ::  evref(0:mxdl,-1:1,2)             !<  reference energies (Ry) of the orbitals of the channel
+  logical, intent(out)              ::  lfix(0:mxdl,-1:1,2)              !<  the reference energy is fixed (not an eigenvalue)
+
 ! local variables
 
   integer                       ::  ifcore
@@ -84,6 +94,13 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
   integer                       ::  ios
   integer                       ::  nrm
   character(len=256)            ::  line                             !  line with nl nls nr a b zion (cfac rcfac)
+
+  integer                       ::  nlines                           !  number of lines with reference energies
+  integer                       ::  n, iso, k, ifixed                !  principal quantum number, 2(j-l) or 2s, order in channel, fixed
+  real(REAL64)                  ::  e                                !  reference energy
+  integer                       ::  nrf(0:mxdl,-1:1)                 !  number of reference energies for the orbitals (l, iso) of psd_gen
+  real(REAL64)                  ::  evrf(0:mxdl,-1:1,2)              !  reference energies for (l, iso)
+  logical                       ::  lfrf(0:mxdl,-1:1,2)              !  fixed reference energies for (l, iso)
 
 ! parameters
 
@@ -239,6 +256,79 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
   call read4(tauc_partial(2:nr))
   tauc_partial(1) = ZERO
 
+! optional section with the reference energies (written since 22 December 2026)
+
+  nref = 0
+  evref = ZERO
+  lfix = .FALSE.
+
+  nrf = 0
+  evrf = ZERO
+  lfrf = .FALSE.
+
+  read(iotape,'(a)',iostat = ios) line
+  if(ios == 0 .and. index(line,'Reference energies') > 0) then
+
+    read(iotape,*) nlines
+    do i = 1,nlines
+      read(iotape,*) n, l, iso, k, ifixed, e
+      if(l < 0 .or. l > mxdl .or. iso < -1 .or. iso > 1 .or. k < 1 .or. k > 2) then
+        write(6,*)
+        write(6,'("   Stopped in atom_kb_psd_in_real")')
+        write(6,'("   wrong reference energy, n, l, iso, k = ",4i4)') n, l, iso, k
+        write(6,*)
+
+        STOP
+
+      endif
+      if(nrf(l,iso) < k) nrf(l,iso) = k
+      evrf(l,iso,k) = e
+      if(ifixed == 1) then
+        lfrf(l,iso,k) = .TRUE.
+      else
+        lfrf(l,iso,k) = .FALSE.
+      endif
+    enddo
+
+  endif
+
+! from (l, 2(j-l) or 2s) of the atomic program to the channels of kb_conv
+
+  do l = 0,lmax
+    if(irel == 'rel') then
+      do iso = -1,1,2
+        nref(l,iso) = nrf(l,iso)
+        evref(l,iso,:) = evrf(l,iso,:)
+        lfix(l,iso,:) = lfrf(l,iso,:)
+      enddo
+      if(l == 0) then
+        nref(l,0) = nrf(l,1)
+        evref(l,0,:) = evrf(l,1,:)
+        lfix(l,0,:) = lfrf(l,1,:)
+      else
+        nref(l,0) = min(nrf(l,-1),nrf(l,1))
+        do k = 1,nref(l,0)
+          evref(l,0,k) = ((l+1)*evrf(l,1,k) + l*evrf(l,-1,k)) / (2*l+1)
+          if(lfrf(l,1,k) .and. lfrf(l,-1,k)) lfix(l,0,k) = .TRUE.
+          if(lfrf(l,1,k) .neqv. lfrf(l,-1,k)) then
+            write(6,*)
+            write(6,'("   WARNING in atom_kb_psd_in_real: the energy of ",   &
+               &  "only one j is fixed for l = ",i2,", k = ",i2)') l, k
+            write(6,'("   the average potential uses the eigenvalue")')
+            write(6,*)
+          endif
+        enddo
+      endif
+    elseif(irel == 'isp') then
+      nref(l,0) = nrf(l,1)
+      evref(l,0,:) = evrf(l,1,:)
+      lfix(l,0,:) = lfrf(l,1,:)
+    else
+      nref(l,0) = nrf(l,0)
+      evref(l,0,:) = evrf(l,0,:)
+      lfix(l,0,:) = lfrf(l,0,:)
+    endif
+  enddo
 
   close(unit=iotape)
 

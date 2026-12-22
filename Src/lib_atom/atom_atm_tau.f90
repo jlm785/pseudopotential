@@ -1,14 +1,10 @@
 !>  Calculates the kinetic energy density for a given orbital
-!>  See Gareis, Schelter, Kummel PRB 114, 165112 (2026)
-!>
-!>  In the relativistic case the positive definite kinetic energy density
-!>  is calculated from the radial derivatives of the major and minor components
-!>  tau = (2j+1)/(4 pi) [ (dG/dr)^2 + l(l+1) G^2/r^2 + (dF/dr)^2 + l'(l'+1) F^2/r^2 ]
-!>  G = ar/r, F = br/r, l(l+1) = lambda(lambda+1), l'(l'+1) = lambda(lambda-1)
+!>  See Gareis, Schelter, Kummel PRB 114, 165112 (2026) for the nonrelativistic case
+!>  Doumont, Tran, Blaha PRB 105, 195138 (2022), Eqs. (1) and (5), for the relativistic case
 !>
 !>  \author       Emmi Gareis
 !>  \version      6.2.0
-!>  \date         2025, 3 January 2026. 12 November 2026.
+!>  \date         2025, 3 January 2026. 11 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_tau(ispp, ar, br, nr, r,                             &
@@ -18,8 +14,18 @@ subroutine atom_atm_tau(ispp, ar, br, nr, r,                             &
 ! Written in atom_atm_orban by Emmi Gareis in collaboration with Ingo Schelter and Stephan Kümmel.
 ! Separated in an autonomous subroutine, 3 January 2025. JLM
 ! Bug introduced by JLM (l+1=l) eliminated by EG. 14 April 2026. EG
-! Relativistic case: positive definite tau from the derivatives of the major and minor
+!    Relativistic case: positive definite tau from the derivatives of the major and minor
 ! components, the previous form was the symmetric tau - lap(rho)/4 (rydberg). 12 November 2026. JLM+claude
+! Reference for the relativistic positive definite tau (Doumont, Tran, Blaha). 11 December 2026. claude+JLM
+
+
+! In the relativistic case the positive definite kinetic energy density
+! is calculated from the radial derivatives of the major and minor components
+! tau = (2j+1)/(4 pi) [ (dG/dr)^2 + l(l+1) G^2/r^2 + (dF/dr)^2 + l'(l'+1) F^2/r^2 ]
+! G = ar/r, F = br/r, l(l+1) = lambda(lambda+1), l'(l'+1) = lambda(lambda-1)
+! It is the definition used for the core states in
+! Doumont, Tran, Blaha PRB 105, 195138 (2022), Eqs. (1) and (5),
+! here in Rydberg units (without their factor 1/2).
 
   implicit none
 

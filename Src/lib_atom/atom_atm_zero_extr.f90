@@ -1,8 +1,8 @@
-!>  Identifies the zeroes and extrmes of a wave-function
+!>  Identifies the zeroes and extremes of a wave-function
 !>
 !>  \author       Sverre Froyen,  Norm Troullier, Jose Luis Martins
-!>  \version      6.0.6
-!>  \date         1980s, 22 June 2021, 31 October 2021.
+!>  \version      6.2.1
+!>  \date         1980s, 22 June 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_zero_extr(ispp, ar, br, nr, r,                       &
@@ -11,6 +11,7 @@ subroutine atom_atm_zero_extr(ispp, ar, br, nr, r,                       &
       mxdnr)
 
 ! extracted from atom_atm_orban to consolidate repeated code lines. 31 October 2021. JLM
+! search only up to the last non-zero point (a wave-function integrated at a fixed energy is zero beyond). 22 December 2026. claude
 
   implicit none
 
@@ -61,10 +62,12 @@ subroutine atom_atm_zero_extr(ispp, ar, br, nr, r,                       &
   real(REAL64), parameter   ::  ZERO = 0.0_REAL64
   real(REAL64), parameter   ::  AI = 137.035999177_REAL64
   real(REAL64), parameter   ::  AI2 = 4*AI*AI
+  real(REAL64), parameter   ::  EPS = 1.0E-20_REAL64
 
 ! counters
 
   integer     ::  i
+  integer     ::  nrlast                                                 !  last non-zero point of ar
 
 
   ka = lo+1
@@ -82,7 +85,16 @@ subroutine atom_atm_zero_extr(ispp, ar, br, nr, r,                       &
          - vhxc(2) + AI2) * br(2) / (AI*2)
   endif
 
-  do i = 3,nr
+! a wave-function integrated at a fixed energy (atom_atm_difnrl_one, atom_atm_difrel_one)
+! is zero beyond its last point, which must not be taken as a node
+
+  nrlast = nr
+  do i = nr,3,-1
+    nrlast = i
+    if (abs(ar(i)) > EPS) exit
+  enddo
+
+  do i = 3,nrlast
 
     if (nextr >= no-lo) exit
 

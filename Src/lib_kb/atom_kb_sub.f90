@@ -3,8 +3,8 @@
 !>  KB operators in both real and Fourier space.
 !>
 !>  \author       Norm Troullier, J.L.Martins
-!>  \version      6.2.0
-!>  \date         November 90, May 2012, 17 November 2026.
+!>  \version      6.2.1
+!>  \date         November 90, May 2012, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
@@ -41,7 +41,9 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 ! basis function labels to plot_kb.dat. 7 November 2026. claude+JLM
 ! Fourier transform of the partial core kinetic energy density to plot_kb.dat. 16 November 2026. claude+JLM
 ! cutoff of the partial core kinetic energy density (atom_kb_tauc_cutoff), suggested cutoffs
-! to the title of _POTKB_F.DAT. 17 November 2026. claude+JLM
+!   to the title of _POTKB_F.DAT. 17 November 2026. claude+JLM
+! TOLTAU 0.05 -> 0.03 Ry. 10 December 2026. claude+JLM
+! reference energies of the projectors (atom_kb_reference), fixed energies from psd.pot. 22 December 2026. claude
 
 
   implicit none
@@ -149,6 +151,14 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
   real(REAL64), allocatable         ::  ev(:,:)                          !  eigenvalues (l,2j-2l).
   real(REAL64), allocatable         ::  rpsi(:,:,:)                      !  wavefunctions (r(i),l,2j-2l).
 
+  integer, allocatable              ::  nref(:,:)                        !  number of reference energies in psd.pot for channel (l,2j-2l), 0 if none
+  real(REAL64), allocatable         ::  evref(:,:,:)                     !  reference energies in psd.pot (l,2j-2l,k)
+  logical, allocatable              ::  lfix(:,:,:)                      !  the reference energy in psd.pot is fixed (not an eigenvalue)
+
+  integer, allocatable              ::  nkb(:,:)                         !  number of projectors of channel (l,2j-2l)
+  real(REAL64), allocatable         ::  ev_ref(:,:,:)                    !  reference energies of the projectors (l,2j-2l,k)
+  real(REAL64), allocatable         ::  rpsi_ref(:,:,:,:)                !  reference wavefunctions of the projectors (r(i),l,2j-2l,k)
+
   real(REAL64), allocatable         ::  zo(:)                            !  orbital occupation (negative if abesent)
   real(REAL64), allocatable         ::  rc(:)                            !  core radius
 
@@ -192,7 +202,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
   real(REAL64), parameter           ::  ZERO = 0.0_REAL64, ONE = 1.0_REAL64
   real(REAL64), parameter           ::  SMALL = 1.0E-6_REAL64
-  real(REAL64), parameter           ::  TOLTAU = 0.05_REAL64             !  tolerance for the truncation error of tau_c (Ry), provisional
+  real(REAL64), parameter           ::  TOLTAU = 0.03_REAL64             !  tolerance for the truncation error of tau_c (Ry), provisional
 
 ! counters
 
@@ -264,6 +274,10 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
   allocate(ev(0:mxdl,-1:1))
   allocate(rpsi(mxdnr,0:mxdl,-1:1))
 
+  allocate(nref(0:mxdl,-1:1))
+  allocate(evref(0:mxdl,-1:1,2))
+  allocate(lfix(0:mxdl,-1:1,2))
+
   r = ZERO
   lo = 0
   vionic = ZERO
@@ -278,6 +292,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          npot, nr, a, b, r, zion, lo, vionic, cdc, cdv, tauc,            &
          zo, rc, rpsi(:,:,0),                                            &
+         nref, evref, lfix,                                              &
          lmax_pot, mxdnr, mxdl)
 
   write(iowrite,*)
@@ -356,6 +371,15 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
          vionic, vscreen, ev, rpsi,                                      &
          iowrite, mxdl, mxdnr)
 
+  allocate(nkb(0:mxdl,-1:1))
+  allocate(ev_ref(0:mxdl,-1:1,2))
+  allocate(rpsi_ref(mxdnr,0:mxdl,-1:1,2))
+
+  call atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,            &
+         vionic, vscreen, ev, rpsi, nref, evref, lfix,                   &
+         nkb, ev_ref, rpsi_ref,                                          &
+         iowrite, mxdl, mxdnr)
+
   write(iowrite,'(/,"   Orbital energies",//,5x,"n",5x,"l",13x,"e",/)')
   do i=1,npot(0)
     write(iowrite,'(i6,i6,4x,f14.6)') lo(i,0)+1,lo(i,0),ev(lo(i,0),0)
@@ -403,7 +427,10 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
   write(iowrite,*) '  higher cutoff (pressure)',iecut(2),' Ha'
   write(iowrite,*)
 
-! cutoff for the partial core kinetic energy density (meta-GGA), E = q^2/2 Ha
+! cutoff for the partial core kinetic energy density (meta-GGA), E = q^2/2 Ha.
+! For groups 8-12 the error has a shoulder between about 0.03 and 0.06 Ry, where the
+! cutoff jumps erratically with the tolerance.  TOLTAU = 0.03 Ry is below it, a
+! provisional choice (the recipe is to be improved).
 
   allocate(taucft(0:nqmax))
   allocate(errtau(0:nqmax))
@@ -439,7 +466,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
 
   call atom_kb_projector(npot, lo, nr, r, drdi, irel, llocal,            &
-      vlocal, vionic, rpsi, inorm, vkbproj,                              &
+      vlocal, vionic, rpsi_ref(:,:,:,1), inorm, vkbproj,                 &
       iowrite, mxdl, mxdnr)
 
 
@@ -451,7 +478,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
 
   call atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,   &
-     vscreen, vlocal, ev, inorm, irayps,                                 &
+     vscreen, vlocal, ev_ref(:,:,1), inorm, irayps,                      &
      iowrite, mxdl, mxdnr)
 
 ! writes a file with the results in real space
@@ -567,7 +594,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
          mxdl, mxdnr)
 
   call atom_kb_plot(ioplot, fileplot, irel, nr, r, vlocal,               &
-      rpsi(:,:,0), rpsi_b, nqbas, delqbas, ektot,                               &
+      rpsi(:,:,0), rpsi_b, nqbas, delqbas, ektot,                        &
       npot, lo, n_bsets, norbas, lo_b,                                   &
       kind_bas, nodes_bas, rc_bas, ev_bas,                               &
       inorm, vkbproj, nqnl, delql, vkbprft,                              &
@@ -585,6 +612,9 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
   deallocate(ev)
   deallocate(rpsi)
+
+  deallocate(nref, evref, lfix)
+  deallocate(nkb, ev_ref, rpsi_ref)
 
   deallocate(drdi)
   deallocate(d2rodr)

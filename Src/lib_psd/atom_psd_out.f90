@@ -1,15 +1,17 @@
 !>  Writes an output file that is compatible with the parsec and siesta codes
 !>
+!>
 !>  \author       FDP (parsec), Jose Luis Martins
 !>  \version      6.0.8
-!>  \date         200s?, May 2018. 18 May 2022. JLM
+!>  \date         200s?, 12 December 2025, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
       icorr, irel, nicore, iray, psdtitle, siestatitle,                  &
       npot, nr, a, b, r, zion, indv, ifcore,                             &
       vpsd, cdc, cdpsd, tauc,                                            &
-      cfac, rcfac, ncp, norb, lo, rc, zo, rpsi_ps,                       &
+      cfac, rcfac, ncp, norb, no, lo, iso, rc, zo, rpsi_ps,              &
+      ev, evi,                                                           &
       mxdnr, mxdorb, mxdlc, mxdnw)
 
 ! it is based on FDP modifications in parsec's fork of the code.
@@ -20,8 +22,19 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
 ! Modified rpsi_ps, dimensions, 9 July 2021
 ! rpsi_ps. 2 November 2021. JLM
 ! psdtitle, 18 May 2022. JLM
+! tauc, 12 December 2025. Emmi Gareis
 ! psd.pot with 17 significant digits (es24.16e3), read list-directed. 8 November 2026. claude+JLM
 ! a30 for the 30 characters of ' nl nls nr a b zion cfac rcfac'. 8 November 2026. claude+JLM
+! no, iso, ev, evi, section with reference energies in psd.pot. 22 December 2026. claude          WARNING  new API
+
+! The partial core kinetic energy density is added at the end of the old parsec format.
+
+! The internal file (psd.pot) ends with an optional section with the
+! reference energies kb_conv cannot find by itself: orbitals with a
+! fixed energy (empty orbitals, fifth field in atom.dat), and the
+! orbitals of a channel with two orbitals (MRPP).  One line per
+! orbital: n, l, 2*(j-l) or 2*s, order in the channel, 1 if the energy
+! is fixed (0 if it is an eigenvalue), energy (Ry).
 
   implicit none
 
@@ -75,11 +88,16 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
   integer, intent(in)               ::  ncp                              !<  number of core orbitals + 1
   integer, intent(in)               ::  norb                             !<  number of orbitals
 
+  integer, intent(in)               ::  no(mxdorb)                       !<  principal quantum number n
   integer, intent(in)               ::  lo(mxdorb)                       !<  angular quantum number l
+  integer, intent(in)               ::  iso(mxdorb)                      !<  2*spin or 2*(j-l)
   real(REAL64), intent(in)          ::  rc(0:lc)                         !<  orbital core radius
   real(REAL64), intent(in)          ::  zo(mxdorb)                       !<  orbital occupation
 
   real(REAL64), intent(in)      ::  rpsi_ps(mxdnr,mxdnw,0:mxdlc,-1:1)    !<  r*pseudo-wave-function
+
+  real(REAL64), intent(in)          ::  ev(mxdorb)                       !<  orbital energy (Ry)
+  real(REAL64), intent(in)          ::  evi(mxdorb)                      !<  fixed energy of an empty orbital (zero if not fixed)
 
 ! local
 
@@ -90,13 +108,18 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
   character(len=20)  ::  fmtr                  !  format of the numbers, g20.12 (PARSEC, SIESTA) or es24.16e3 (psd.pot)
   character(len=40)  ::  fmth3, fmth5          !  formats of the line with a, b, zion (cfac, rcfac)
 
+  integer            ::  nref                  !  number of reference energies written
+  integer            ::  nch, kch              !  number of orbitals in the channel and order of the orbital
+  integer            ::  ifix                  !  1 if the energy is fixed, 0 if it is an eigenvalue
+
 ! counters
 
-  integer     ::  i, j, l
+  integer     ::  i, j, l, k
 
 ! constants
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64
+  real(REAL64), parameter    ::  EPS = 1.0E-20_REAL64
 
 
 ! skip writing file
@@ -136,7 +159,7 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
   open(unit = itpars, file = filename, status = 'unknown', form = 'formatted')
 
 ! psd.pot is only read by kb_conv, list-directed with 4 numbers per line (old files
-! also), and keeps the full precision (17 digits) of the numbers, with an explicit E
+! also), and keeps the full precision (17 digits) of the_REAL64 numbers, with an explicit E
 ! and a blank between them.  The files for other codes keep the traditional g20.12.
 
   if(cftype == 'SI' .or. cftype == 'PA') then
@@ -246,6 +269,41 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
   if(cftype == 'AT') then
     write(itpars,'(" Core kinetic energy density follows")')
     write(itpars,fmtr) (tauc(i),i=2,nr)
+
+!   reference energies (fixed, or channels with two orbitals), only if there are any
+
+    do k = 1,2
+
+      nref = 0
+      do i = ncp,norb
+        nch = 0
+        kch = 0
+        do j = ncp,norb
+          if(lo(j) == lo(i) .and. iso(j) == iso(i)) then
+            nch = nch + 1
+            if(j <= i) kch = kch + 1
+          endif
+        enddo
+        if(abs(evi(i)) > EPS .or. nch > 1) then
+          nref = nref + 1
+          if(k == 2) then
+            ifix = 0
+            if(abs(evi(i)) > EPS) ifix = 1
+            write(itpars,'(1x,5i4,1x,es24.16e3)') no(i), lo(i), iso(i), kch, ifix, ev(i)
+          endif
+        endif
+      enddo
+
+      if(nref == 0) exit
+
+      if(k == 1) then
+        write(itpars,'(" Reference energies follow (number of lines, then n, l, ",  &
+            &  "2(j-l) or 2s, order in channel, fixed, energy in Ry)")')
+        write(itpars,'(1x,i4)') nref
+      endif
+
+    enddo
+
   endif
 
   close(unit = itpars)
