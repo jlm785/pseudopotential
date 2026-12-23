@@ -4,7 +4,7 @@
 !>
 !>  \author       Emmi Gareis
 !>  \version      6.2.1
-!>  \date         2025, 3 January 2026. 11 December 2026.
+!>  \date         2025, 3 January 2026, 11 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_tau(ispp, ar, br, nr, r,                             &
