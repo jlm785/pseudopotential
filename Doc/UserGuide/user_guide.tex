@@ -1852,20 +1852,16 @@ correctly.  The radius is ignored (the radius of the logarithmic derivatives is 
 For back compatibility the code writes the flavor in the historic columns
 (format 8x, a3), without the radius.
 
-The present code generates only one flavor:
-
-\begin{tabular}{ll}
-	tm2	&Improved Troullier-Martins\\
-\end{tabular}
-
-which includes the Reis-Pacheco-Martins MRPP generalization to two reference energies.
+The present code generates only one flavor, \texttt{tm2}, for the improved Troullier-Martins
+recipe which includes the Reis-Pacheco-Martins multiple reference pseudopotential
+(MRPP) generalization to two reference energies.
 
 The old flavors (\texttt{ker}, \texttt{tam}, \texttt{tbk}, \texttt{hsc}, \texttt{bhs},
 \texttt{van}, \texttt{min}, \texttt{oth}, \texttt{yes} and \texttt{no}) are still accepted,
 but the code always uses \texttt{tm2}; any other value stops the program.
 If two valence orbitals have the same angular momentum (for example a semicore
 and a valence state), the pseudopotential of that channel is constructed with the
-multiple reference pseudopotential (MRPP) scheme\footnote{C.~L.~Reis, J.~M.~Pacheco and
+MRPP scheme\footnote{C.~L.~Reis, J.~M.~Pacheco and
 J.~L.~Martins, Phys.\ Rev.\ B 68, 155111 (2003),\newline
 https://doi.org/10.1103/PhysRevB.68.155111.}.
 The second orbital is usually empty, and it may then have a fixed energy (third number of its
