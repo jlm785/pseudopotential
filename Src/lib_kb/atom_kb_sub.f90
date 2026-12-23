@@ -42,8 +42,9 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 ! Fourier transform of the partial core kinetic energy density to plot_kb.dat. 16 November 2026. claude+JLM
 ! cutoff of the partial core kinetic energy density (atom_kb_tauc_cutoff), suggested cutoffs
 !   to the title of _POTKB_F.DAT. 17 November 2026. claude+JLM
-! TOLTAU 0.05 -> 0.03 Ry. 10 December 2026. claude+JLM
 ! reference energies of the projectors (atom_kb_reference), fixed energies from psd.pot. 22 December 2026. claude
+! TOLTAU 0.05 -> 0.03 Ry. 10 December 2026. claude+JLM
+! two projectors for channels with two orbitals (MRPP). 22 December 2026. claude
 
 
   implicit none
@@ -143,8 +144,8 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
   real(REAL64)                      ::  totvel                           !  total number of valence electrons
   real(REAL64), allocatable         ::  vscreen(:)                       !  screening potential
   real(REAL64), allocatable         ::  vlocal(:)                        !  r*local pseudopotential
-  integer, allocatable              ::  inorm(:,:)                       !  sign of denominator of KB operator
-  real(REAL64), allocatable         ::  vkbproj(:,:,:)                   !  kb-projector(r(i),l,2j-2l)
+  integer, allocatable              ::  inorm(:,:,:)                     !  sign of denominator of KB operator (l,2j-2l,k)
+  real(REAL64), allocatable         ::  vkbproj(:,:,:,:)                 !  kb-projector(r(i),l,2j-2l,k)
 
 ! variables for wavefunctions
 
@@ -174,20 +175,20 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
 ! variables for Fourier transform of wavefunctions and potentials
 
-  real(REAL64), allocatable         ::  basft(:,:,:)                      !  Fourier (Bessel) transform of the radial wavefunction
-  real(REAL64), allocatable         ::  vlocft(:)                         !  Fourier transform of local pseudopotential
-  real(REAL64)                      ::  vql0                              !  zero frequency of the integral without the Coulomb part
-  real(REAL64), allocatable         ::  vkbprft(:,:,:)                    !  Fourier transform of kb-projector
-  real(REAL64), allocatable         ::  cdcft(:)                          !  Fourier transform of 4*pi*r**2 charge density of core
-  real(REAL64), allocatable         ::  cdvft(:)                          !  Fourier transform of 4*pi*r**2 charge density of valence.  kb_conv is not spin polarized...
-  real(REAL64), allocatable         ::  taucft(:)                         !  Fourier transform of 4*pi*r**2 kinetic energy density of core.
+  real(REAL64), allocatable         ::  basft(:,:,:)                     !  Fourier (Bessel) transform of the radial wavefunction
+  real(REAL64), allocatable         ::  vlocft(:)                        !  Fourier transform of local pseudopotential
+  real(REAL64)                      ::  vql0                             !  zero frequency of the integral without the Coulomb part
+  real(REAL64), allocatable         ::  vkbprft(:,:,:,:)                 !  Fourier transform of kb-projector
+  real(REAL64), allocatable         ::  cdcft(:)                         !  Fourier transform of 4*pi*r**2 charge density of core
+  real(REAL64), allocatable         ::  cdvft(:)                         !  Fourier transform of 4*pi*r**2 charge density of valence.  kb_conv is not spin polarized...
+  real(REAL64), allocatable         ::  taucft(:)                        !  Fourier transform of 4*pi*r**2 kinetic energy density of core.
 
-  real(REAL64), allocatable         ::  ektot(:)                          !  Cumulative kineti energy of wave-functions in Fourier space
+  real(REAL64), allocatable         ::  ektot(:)                         !  Cumulative kineti energy of wave-functions in Fourier space
 
-  real(REAL64), allocatable         ::  errtau(:)                         !  truncation error of the partial core kinetic energy density (Ry)
-  real(REAL64)                      ::  omega                             !  volume of the sphere with 90% of the valence charge (bohr^3)
-  real(REAL64)                      ::  qtau                              !  wave-vector where errtau = TOLTAU
-  integer                           ::  iecut(3)                          !  suggested cutoffs (Ha): bands, pressure, partial core tau
+  real(REAL64), allocatable         ::  errtau(:)                        !  truncation error of the partial core kinetic energy density (Ry)
+  real(REAL64)                      ::  omega                            !  volume of the sphere with 90% of the valence charge (bohr^3)
+  real(REAL64)                      ::  qtau                             !  wave-vector where errtau = TOLTAU
+  integer                           ::  iecut(3)                         !  suggested cutoffs (Ha): bands, pressure, partial core tau
 
 ! other local variables
 
@@ -427,10 +428,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
   write(iowrite,*) '  higher cutoff (pressure)',iecut(2),' Ha'
   write(iowrite,*)
 
-! cutoff for the partial core kinetic energy density (meta-GGA), E = q^2/2 Ha.
-! For groups 8-12 the error has a shoulder between about 0.03 and 0.06 Ry, where the
-! cutoff jumps erratically with the tolerance.  TOLTAU = 0.03 Ry is below it, a
-! provisional choice (the recipe is to be improved).
+! cutoff for the partial core kinetic energy density (meta-GGA), E = q^2/2 Ha
 
   allocate(taucft(0:nqmax))
   allocate(errtau(0:nqmax))
@@ -460,13 +458,13 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
       mxdl, mxdnr)
 
 
-  allocate(inorm(0:mxdl,-1:1))
-  allocate(vkbproj(mxdnr,0:mxdl,-1:1))
+  allocate(inorm(0:mxdl,-1:1,2))
+  allocate(vkbproj(mxdnr,0:mxdl,-1:1,2))
   vkbproj = ZERO
 
 
   call atom_kb_projector(npot, lo, nr, r, drdi, irel, llocal,            &
-      vlocal, vionic, rpsi_ref(:,:,:,1), inorm, vkbproj,                 &
+      vlocal, vionic, nkb, rpsi_ref, inorm, vkbproj,                     &
       iowrite, mxdl, mxdnr)
 
 
@@ -478,7 +476,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
 
   call atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,   &
-     vscreen, vlocal, ev_ref(:,:,1), inorm, irayps,                      &
+     vscreen, vlocal, vionic, ev_ref(:,:,1), nkb, inorm, vkbproj, irayps, &
      iowrite, mxdl, mxdnr)
 
 ! writes a file with the results in real space
@@ -486,7 +484,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
   call atom_kb_psd_out_real(iopsdkb, filepsdkb,                          &
       nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,     &
       npot, lo, nr, a, b, r, zion,                                       &
-      vlocal, inorm, vkbproj,                                            &
+      vlocal, nkb, inorm, vkbproj,                                       &
       cdc, cdv,                                                          &
       mxdl, mxdnr)
 
@@ -526,7 +524,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
 
   allocate(vlocft(0:nqmax))
-  allocate(vkbprft(0:nqmax,0:mxdl,-1:1))
+  allocate(vkbprft(0:nqmax,0:mxdl,-1:1,2))
   allocate(cdcft(0:nqmax))
   allocate(cdvft(0:nqmax))
   allocate(basft(0:nqbas,mxdbas,mxdset))
@@ -571,33 +569,34 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          iecut,                                                          &
          nql, nqnl, delql, nqbas, delqbas, zion, vql0,                   &
-         npot, lo, ev, inorm, vkbprft, vlocft, cdcft, cdvft, taucft,     &
+         npot, lo, ev, nkb, ev_ref, inorm, vkbprft,                      &
+         vlocft, cdcft, cdvft, taucft,                                   &
          n_bsets, norbas, lo_b, basft,                                   &
          mxdl, nqmax, nqbas, mxdbas, mxdset)
 
   call atom_kb_psd_out_upf(ioupf, fileupf,                               &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          nr, r,  zion, vlocal, cdc, cdv,                                 &
-         llocal, lmax_pot, vkbproj, inorm, lmax_pot, rpsi,               &
+         llocal, lmax_pot, nkb, vkbproj, inorm, lmax_pot, rpsi,          &
          mxdl, mxdnr)
 
   call atom_kb_psd_out_psp8(ioupf, filepsp8,                             &
          nameat, icorr, irel, nicore, irvers, psdtitle,                  &
          nr, r,  zion, vlocal, cdc, cdv,                                 &
-         llocal, lmax_pot, vkbproj, inorm, lmax_pot, rpsi,               &
+         llocal, lmax_pot, nkb, vkbproj, inorm, lmax_pot, rpsi,          &
          mxdl, mxdnr)
 
   call atom_kb_psd_out_psml(ioupf, filepsml,                             &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          nr, r, drdi, zion, npot, lo, vionic, rc,                        &
-         vlocal, llocal, vkbproj, inorm, ev, rpsi, zo, cdc, cdv,         &
+         vlocal, llocal, nkb, vkbproj, inorm, ev, rpsi, zo, cdc, cdv,    &
          mxdl, mxdnr)
 
   call atom_kb_plot(ioplot, fileplot, irel, nr, r, vlocal,               &
       rpsi(:,:,0), rpsi_b, nqbas, delqbas, ektot,                        &
       npot, lo, n_bsets, norbas, lo_b,                                   &
       kind_bas, nodes_bas, rc_bas, ev_bas,                               &
-      inorm, vkbproj, nqnl, delql, vkbprft,                              &
+      inorm(:,:,1), vkbproj(:,:,:,1), nqnl, delql, vkbprft(:,:,:,1),     &
       nql, taucft, omega, errtau,                                        &
       mxdnr, nqmax, mxdl, mxdbas, mxdset)
 

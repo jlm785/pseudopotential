@@ -2,7 +2,7 @@
 !>
 !>
 !>  \author       FDP (parsec), Jose Luis Martins
-!>  \version      6.0.8
+!>  \version      6.2.1
 !>  \date         200s?, 12 December 2025, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
@@ -110,7 +110,7 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
 
   integer            ::  nref                  !  number of reference energies written
   integer            ::  nch, kch              !  number of orbitals in the channel and order of the orbital
-  integer            ::  ifix                  !  1 if the energy is fixed, 0 if it is an eigenvalue
+  integer            ::  ifixed                !  1 if the energy is fixed, 0 if it is an eigenvalue
 
 ! counters
 
@@ -159,7 +159,7 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
   open(unit = itpars, file = filename, status = 'unknown', form = 'formatted')
 
 ! psd.pot is only read by kb_conv, list-directed with 4 numbers per line (old files
-! also), and keeps the full precision (17 digits) of the_REAL64 numbers, with an explicit E
+! also), and keeps the full precision (17 digits) of the "_REAL64" numbers, with an explicit E
 ! and a blank between them.  The files for other codes keep the traditional g20.12.
 
   if(cftype == 'SI' .or. cftype == 'PA') then
@@ -287,9 +287,9 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
         if(abs(evi(i)) > EPS .or. nch > 1) then
           nref = nref + 1
           if(k == 2) then
-            ifix = 0
-            if(abs(evi(i)) > EPS) ifix = 1
-            write(itpars,'(1x,5i4,1x,es24.16e3)') no(i), lo(i), iso(i), kch, ifix, ev(i)
+            ifixed = 0
+            if(abs(evi(i)) > EPS) ifixed = 1
+            write(itpars,'(1x,5i4,1x,es24.16e3)') no(i), lo(i), iso(i), kch, ifixed, ev(i)
           endif
         endif
       enddo

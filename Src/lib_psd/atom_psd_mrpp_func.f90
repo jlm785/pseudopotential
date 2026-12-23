@@ -5,7 +5,7 @@
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         3 November 2021, 30 November 2026.
+!>  \date         3 November 2021, 20 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
@@ -14,6 +14,7 @@ subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
       iowrite, mxdnr)
 
 ! reference to the published paper. 30 November 2026. claude+JLM
+! equations of the second orbital scale invariant (box state with a small amplitude inside r_c). 20 December 2026. claude
 
  implicit none
 
@@ -198,15 +199,16 @@ subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
 
   call atom_atm_integ(cdps2, aux, drdi, jrc)
 
-  fvec(MRPP-1) = br(jrc) - ar2p
-  fvec(MRPP) = cdps2 - cdrc2
+! scale-invariant form (log derivative, norm / ar2^2): the second orbital may be a state of the box,
+! with an amplitude inside r_c of order 1e-4 and a norm of order 1e-8.  20 December 2026. claude
+
+  fvec(MRPP-1) = (br(jrc) - ar2p) / ar2
+  fvec(MRPP) = (cdps2 - cdrc2) / (ar2*ar2)
 
 ! jacobian by finite differences
 
   xj(MRPP-1,0) = ZERO
   xj(MRPP,0) = ZERO
-
-!   WRITE(6,*) '  VJ(JRC) REFERENCE = ',VJ(JRC)
 
   do j = 1,MRPP
 
@@ -226,9 +228,6 @@ subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
         vj(k) = vj(k) + (lo*(lo+1)) / (r(k)*r(k))
       enddo
     endif
-
-!     WRITE(6,*) '  J = ',J
-!     WRITE(6,*) '  VJ(JRC) PLUS = ',VJ(JRC)
 
     call atom_atm_difnrl_one(jrc, r, drdi, d2rodr, vj, ar, br,           &
       lo, ev2, r(jrc), nrevi, iflag,                                     &
@@ -256,8 +255,6 @@ subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
       enddo
     endif
 
-!     WRITE(6,*) '  VJ(JRC) MINUS = ',VJ(JRC)
-
     call atom_atm_difnrl_one(jrc, r, drdi, d2rodr, vj, ar, br,           &
       lo, ev2, r(jrc), nrevi, iflag,                                     &
       iowrite, mxdnr)
@@ -276,9 +273,9 @@ subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
 
     br_m = br(jrc)
 
-    xj(MRPP-1,j) = (br_p - br_m) / (2*hstep)
+    xj(MRPP-1,j) = (br_p - br_m) / (2*hstep) / ar2
 
-    xj(MRPP,j) = (cdps2_p - cdps2_m) / (2*hstep)
+    xj(MRPP,j) = (cdps2_p - cdps2_m) / (2*hstep) / (ar2*ar2)
 
   enddo
 
@@ -288,8 +285,6 @@ subroutine atom_psd_mrpp_func(r, drdi, d2rodr, jrc, lo,                  &
   do k = 0,MRPP
     errsq = errsq + fvec(k)*fvec(k)
   enddo
-
-!   WRITE(6,'(20X,"  ERRO = ",E18.5)') ERRSQ
 
   deallocate(rcpn)
   deallocate(rpsi)

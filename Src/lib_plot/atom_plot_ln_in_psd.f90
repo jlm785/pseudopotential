@@ -1,15 +1,17 @@
 !>  Reads a file (default pseudo.dat or pseudokb.dat) with the pseudopotential
 !>  (semi-local or KB non-local)
+!>  In the KB file a channel with two projectors has its l in two
+!>  consecutive records, they are returned as one orbital.
 !>
 !>  \author       Norm Troullier, J.L.Martins
-!>  \version      6.1.0
-!>  \date         22 August 2021. 25 October 2026.
+!>  \version      6.2.1
+!>  \date         22 August 2021. 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
       nameat, icorr, irel, ifcore,                                       &
       norb, lo, iso, nr, r, drdi, d2rodr, znuc,                          &
-      vionic, cdc, cdv, vlocal, vkbproj, inorm,                          &
+      vionic, cdc, cdv, vlocal, nprkb, vkbproj, inorm,                   &
       mxdorb, mxdl, mxdnr)
 
 ! adapted from the old program August 2021. JLM
@@ -17,6 +19,7 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
 ! remove ititle,iray from output, 19 May 2022. JLM
 ! j = l+1/2 and l-1/2 were swapped when unaveraging vionic. 25 October 2026. claude
 ! vionic not unaveraged again when reading KB. 25 October 2026. claude
+! two projectors per channel. 22 December 2026. claude
 
   implicit none
 
@@ -58,8 +61,9 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
   real(REAL64), intent(out)         ::  cdv(mxdnr,-1:1)                  !<  4*pi*r**2 charge density of valence.
 
   real(REAL64), intent(out)         ::  vlocal(mxdnr)                    !<  local potentia in KB pseudopotentials
-  real(REAL64), intent(out)         ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector
-  integer, intent(out)              ::  inorm(0:mxdl,-1:1)               !<  sign of denominator of KB operator
+  integer, intent(out)              ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
+  real(REAL64), intent(out)         ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector
+  integer, intent(out)              ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
 
 
 ! local variables
@@ -80,6 +84,9 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
   integer               ::  nrm
   integer               ::  norbs
   integer               ::  id
+  integer               ::  nrec                                         !  number of records of KB projectors
+  integer               ::  ll, js, k
+  integer, allocatable  ::  lrec(:), krec(:)                             !  l and order in channel of the KB records of j = id
 
 ! parameters
 
@@ -172,17 +179,43 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
 !   Read the KB projectors from the current pseudokb.dat file
 
 
-    do i = 1,norb
-      read(iopsd) lo(i), (vkbproj(j,lo(i),id),j=2,nr)
-      vkbproj(1,lo(i),id) = ZERO
-      iso(i) = id
+    nprkb(:,:) = 0
+    inorm(:,:,:) = 0
+    vkbproj(:,:,:,:) = ZERO
+
+    allocate(lrec(norb), krec(norb))
+
+    nrec = norb
+    norb = 0
+    do i = 1,nrec
+      read(iopsd) ll
+      backspace(iopsd)
+      if(nprkb(ll,id) == 0) then
+        norb = norb + 1
+        lo(norb) = ll
+        iso(norb) = id
+      endif
+      nprkb(ll,id) = nprkb(ll,id) + 1
+      k = nprkb(ll,id)
+      lrec(i) = ll
+      krec(i) = k
+      read(iopsd) ll, (vkbproj(j,ll,id,k),j=2,nr)
     enddo
 
     if(numu > 0) then
-      do i = norb+1,norb+numu
-        read(iopsd) lo(i), (vkbproj(j,lo(i),-1),j=2,nr)
-        vkbproj(1,lo(i),-1) = ZERO
-        iso(i) = -1
+      nrec = numu
+      numu = 0
+      do i = 1,nrec
+        read(iopsd) ll
+        backspace(iopsd)
+        if(nprkb(ll,-1) == 0) then
+          numu = numu + 1
+          lo(norb+numu) = ll
+          iso(norb+numu) = -1
+        endif
+        nprkb(ll,-1) = nprkb(ll,-1) + 1
+        k = nprkb(ll,-1)
+        read(iopsd) ll, (vkbproj(j,ll,-1,k),j=2,nr)
       enddo
     endif
 
@@ -225,10 +258,13 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
 !   In recent implementations anorm = 1.   Assumes inorm is the same for all "spins"
 
     do i=1,norbs
-      read(iopsd) inorm(lo(i), 0),anorm
-      inorm(lo(i), 1) = inorm(lo(i), 0)
-      inorm(lo(i),-1) = inorm(lo(i), 0)
+      read(iopsd) inorm(lrec(i), 0, krec(i)),anorm
+      do js = -1,1,2
+        inorm(lrec(i),js,krec(i)) = inorm(lrec(i), 0, krec(i))
+      enddo
     enddo
+
+    deallocate(lrec, krec)
   endif
 
   close(unit = iopsd)

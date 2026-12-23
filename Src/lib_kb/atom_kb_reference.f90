@@ -12,11 +12,14 @@ subroutine atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,        &
         iowrite, mxdl, mxdnr)
 
 ! written 22 December 2026. claude
+! second reference of channels with two orbitals. 22 December 2026. claude
 
 ! The reference of a channel is the lowest eigenstate of its semi-local
 ! pseudopotential (atom_kb_wvfct), unless psd.pot gives a fixed energy
 ! for it (an empty orbital with a fixed energy in atom.dat).  The
 ! wave-function is then integrated outwards at that energy, up to 10 bohr.
+! A channel with two orbitals (MRPP) has a second reference, at the fixed
+! energy of its second orbital, or the eigenstate with one more node.
 ! The eigenstates are kept for the other uses (basis, output files).
 
   implicit none
@@ -68,7 +71,8 @@ subroutine atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,        &
 ! constants
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64
-  real(REAL64), parameter    ::  REVI = 10.0_REAL64                      !  wave-function at a fixed energy calculated up to REVI (bohr)
+  real(REAL64), parameter    ::  REVI = 10.0_REAL64                      !  wave-function at a fixed energy calculated up to REVI
+  real(REAL64), parameter    ::  TOL = 1.0E-12_REAL64
 
 ! counters
 
@@ -119,8 +123,8 @@ subroutine atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,        &
         endif
 
         write(iowrite,*)
-        write(iowrite,'("   l = ",i2,", 2j-2l = ",i2,": fixed reference ",   &
-             &  "energy ",f12.6," Ry (eigenvalue ",f12.6," Ry), up to r = ",  &
+        write(iowrite,'("   l = ",i2,", 2j-2l = ",i2,": fixed reference ",     &
+             &  "energy ",f12.6," Ry (eigenvalue ",f12.6," Ry), up to r = ",   &
              &  f7.3)') l, j, ev_ref(l,j,1), ev(l,j), r(nrevi)
 
       else
@@ -131,6 +135,68 @@ subroutine atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,        &
         do k = 1,nr
           rpsi_ref(k,l,j,1) = rpsi(k,l,j)
         enddo
+
+      endif
+
+!     second reference (two orbitals in the channel)
+
+      if(nref(l,j) == 2) then
+
+        nprkb(l,j) = 2
+        ev_ref(l,j,2) = evref(l,j,2)
+
+        v(1) = ZERO
+        do k = 2,nr
+          v(k) = (vionic(k,l,j) + (l*(l+1))/r(k)) / r(k) + vscreen(k)
+        enddo
+
+        if(lfix(l,j,2)) then
+
+          call atom_atm_difnrl_one(nr, r, drdi, d2rodr, v,               &
+              rpsi_ref(:,l,j,2), drpsidr,                                &
+              l, ev_ref(l,j,2), REVI, nrevi, iflag,                      &
+              iowrite, mxdnr)
+
+          if(iflag > 4) then
+            write(6,*)
+            write(6,'("   Stopped in atom_kb_reference: second ",          &
+               &  "wave-function at fixed energy not found, iflag = ",i3)') iflag
+            write(6,'("   l, 2j-2l, energy = ",2i3,f12.6)') l, j, ev_ref(l,j,2)
+            write(6,*)
+
+            STOP
+
+          endif
+
+          write(iowrite,'("   l = ",i2,", 2j-2l = ",i2,": second ",           &
+               &  "reference at fixed energy ",f12.6," Ry, up to r = ",f7.3)')  &
+               l, j, ev_ref(l,j,2), r(nrevi)
+
+        else
+
+!         eigenstate with one node, the all-electron energy is the initial guess
+
+          call atom_atm_difnrl(nr, r, drdi, d2rodr, v,                   &
+              rpsi_ref(:,l,j,2), drpsidr,                                &
+              l+2, l, ev_ref(l,j,2), iflag, TOL,                         &
+              iowrite, mxdnr)
+
+          if(iflag /= 0) then
+            write(6,*)
+            write(6,'("   WARNING in atom_kb_reference: second ",          &
+               &  "eigenstate, iflag = ",i3)') iflag
+            write(6,'("   l, 2j-2l, energy = ",2i3,f12.6)') l, j, ev_ref(l,j,2)
+            write(6,*)
+
+            if(iflag > 4) STOP
+
+          endif
+
+          write(iowrite,'("   l = ",i2,", 2j-2l = ",i2,": second ",           &
+               &  "reference at eigenvalue ",f12.6," Ry (all-electron ",      &
+               &  f12.6," Ry)")') l, j, ev_ref(l,j,2), evref(l,j,2)
+
+        endif
 
       endif
 

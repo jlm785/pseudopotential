@@ -3,20 +3,22 @@
 !>  out results, this is used to find if any ghost
 !>  states exist for the potential.
 !>  See Gonze, Kackell, and Scheffler, Phy. Rev. B. 41, 12264 (1990)
+!>  Channels with two projectors are tested in a box (atom_kb_ghost_box).
 !>
 !>  \author       J.L.Martins
-!>  \version      6.0.8
-!>  \date         early 90s, May 2012, 22 May 2022.
+!>  \version      6.2.1
+!>  \date         early 90s, May 2012, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
-         vscreen, vlocal, ev, inorm, irayps,                                  &
+         vscreen, vlocal, vionic, ev, nprkb, inorm, vkbproj, irayps,          &
          iowrite, mxdl, mxdnr)
 
 ! adapted from the old program jlm 22/5/2012
 ! converted to f90 10/6/2012
 ! mxdnr, mxdl, 17 August 2021. JLM
 ! Tolerance for scattering states. 22 May 2022. JLM
+! channels with two projectors, atom_kb_ghost_box. 22 December 2026. claude
 
   implicit none
 
@@ -41,8 +43,11 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
   real(REAL64), intent(in)          ::  d2rodr(mxdnr)                    !<  (d^2 r(i) / d i^2) / (d r / d i)
   real(REAL64), intent(in)          ::  vscreen(mxdnr)                   !<  screening potential
   real(REAL64), intent(in)          ::  vlocal(mxdnr)                    !<  r*local pseudopotential
-  real(REAL64), intent(in)          ::  ev(0:mxdl,-1:1)                  !<  eigenvalues (l,2j-2l)
-  integer, intent(in)               ::  inorm(0:mxdl,-1:1)               !<  sign of denominator of KB operator
+  real(REAL64), intent(in)          ::  vionic(mxdnr,0:mxdl,-1:1)        !<  r*pseudopotential, -1: j=l-1/2;  0: average;  1:  j=l+1/2
+  real(REAL64), intent(in)          ::  ev(0:mxdl,-1:1)                  !<  reference energy of the (first) projector (l,2j-2l)
+  integer, intent(in)               ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
+  integer, intent(in)               ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
+  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector
 
 ! input and output
 
@@ -53,6 +58,7 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
   integer                        ::  l, jmax, iflag
   real(REAL64)                   ::  evt
   real(REAL64)                   ::  delta
+  logical                        ::  lghost                          !  ghost (or missing state) in a two-projector channel
 
 ! allocatable arrays
 
@@ -116,20 +122,38 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
     do i = 1,npot(j)
       l = lo(i,j)
 
-      if (llocal /= l) then
+      if (llocal /= l .and. nprkb(l,j) == 2) then
+
+        call atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                   &
+           vscreen, vlocal, vionic(:,l,j), inorm(l,j,:), vkbproj(:,l,j,:),  &
+           lghost,                                                          &
+           iowrite, mxdnr)
+
+        if(lghost) then
+          write(iowrite,'(//,"  WARNING:     GHOST STATE   GHOST!!!",//)')
+          if(iowrite /= 6) then
+            write(6,'(//,"  WARNING:     GHOST STATE   GHOST!!!",//)')
+          endif
+          irayps(1) = ' G H O S T'
+          irayps(2) = '  S T A T '
+          irayps(3) = 'E  P R E S'
+          irayps(4) = ' E N T !!!'
+        endif
+
+      elseif (llocal /= l) then
         if(j == 0) then
           write(iowrite,'(1x,i2,9x,3(f12.6,4x),i2)')                     &
-             l, ev0(l), ev1(l), ev(l,j), inorm(l,j)
+             l, ev0(l), ev1(l), ev(l,j), inorm(l,j,1)
         else
           write(iowrite,'(1x,i2,2x,i3,"/2  ",3(f12.6,4x),i2)')           &
-             l, 2*l+j, ev0(l), ev1(l), ev(l,j), inorm(l,j)
+             l, 2*l+j, ev0(l), ev1(l), ev(l,j), inorm(l,j,1)
         endif
 
         delta = ZERO
         if(ev(l,j) > ZERO) delta = TOL
 
-        if( (inorm(l,j) < 0 .and. ev(l,j) > ev0(l) + delta) .or.         &
-             (inorm(l,j) > 0 .and. ev(l,j) > ev1(l) + delta) ) then
+        if( (inorm(l,j,1) < 0 .and. ev(l,j) > ev0(l) + delta) .or.       &
+             (inorm(l,j,1) > 0 .and. ev(l,j) > ev1(l) + delta) ) then
           write(iowrite,'(//,"  WARNING:     GHOST STATE   GHOST!!!",//)')
           if(iowrite /= 6) then
             write(6,'(//,"  WARNING:     GHOST STATE   GHOST!!!",//)')

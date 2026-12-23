@@ -1,19 +1,21 @@
 !>  writes the KB pseudopotential in the Hamman-abinit psp8 format
+!>  A channel with two projectors adds a projector to its l.
 !>
 !>  \author       J.L.Martins+claude
-!>  \version      6.1.0
-!>  \date         29 January 2026, 25 October 2026.
+!>  \version      6.2.1
+!>  \date         29 January 2026, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
       nameat, icorr, irel, nicore, irvers, psdtitle,                     &
       nr, r,  zion, vlocal, cdc, cdv,                                    &
-      llocal, lmax_pot, vkbproj, inorm, lmax_psi, rpsi,                  &
+      llocal, lmax_pot, nprkb, vkbproj, inorm, lmax_psi, rpsi,           &
       mxdl, mxdnr)
 
 ! Adapted from atom_kb_psd_out_upf 29 January 2026. JLM
 ! spin-orbit, valence charge, normalized projectors. 25 October 2026. claude
 ! core charge derivatives and densities at r = 0 from symmetric points (grid_interp_even). 8 November 2026. claude+JLM
+! two projectors per channel. 22 December 2026. claude
 
 ! Used linout.f90 from oncvpsp-3.3.1. claude
 
@@ -83,8 +85,9 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
 
   integer, intent(in)               ::  llocal                           !<  angular momentum of local pseudopotential (<0 supremum)
   integer                           ::  lmax_pot                         !<  maximum angular momentum in potential
-  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector(r(i),l,2j-2l)
-  integer, intent(in)               ::  inorm(0:mxdl,-1:1)               !<  sign of denominator of KB operator
+  integer, intent(in)               ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
+  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector(r(i),l,2j-2l,k)
+  integer, intent(in)               ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
 
   integer, intent(in)               ::  lmax_psi                         !<  maximum angular momentum in wave-functions
   real(REAL64), intent(in)          ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  wavefunctions (r(i),l,2j-2l).
@@ -124,7 +127,7 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
 
   real(REAL64), allocatable        ::  rpsp8(:)                          !  radial grid points   rupf(i) = a*(i-1), i=1,...,nrpsp8
   real(REAL64), allocatable        ::  vlocpsp8(:)                       !  local pseudopotential (not r*vlocal) for psp8
-  real(REAL64), allocatable        ::  vnlpsp8(:,:,:)                    !  kb-projectors (multiplied by r) for psp8
+  real(REAL64), allocatable        ::  vnlpsp8(:,:,:,:)                  !  kb-projectors (multiplied by r) for psp8
   real(REAL64), allocatable        ::  chi(:,:,:)                        !  wavefunctions (r(i),l,2j-2l) for psp8 (r*psi) (not used)
   real(REAL64), allocatable        ::  cdcpsp8(:)                        !  charge density of core.
   real(REAL64), allocatable        ::  cdvpsp8(:)                        !  4*pi*r**2 charge density of valence.
@@ -151,7 +154,7 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
 
 ! counters
 
-  integer       ::   i, j, k, l, n
+  integer       ::   i, j, k, l, n, kp
 
 
   if(iotape == 0) return
@@ -216,7 +219,7 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
 ! the wavefunctions and charge densities (core and valence)
 
   allocate(vlocpsp8(nrpsp8))
-  allocate(vnlpsp8(nrpsp8,0:mxdl,-1:1))
+  allocate(vnlpsp8(nrpsp8,0:mxdl,-1:1,2))
   allocate(chi(nrpsp8,0:mxdl,-1:1))
   allocate(cdcpsp8(nrpsp8))
   allocate(cdvpsp8(nrpsp8))
@@ -253,8 +256,8 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
 ! normalized projectors and their KB energies in Hartree
 
   allocate(nproj(0:lmax_pot), nprojso(0:lmax_pot))
-  allocate(ekbsr(2,0:lmax_pot), ekbso(2,0:lmax_pot))
-  allocate(projsr(nrpsp8,2,0:lmax_pot), projso(nrpsp8,2,0:lmax_pot))
+  allocate(ekbsr(4,0:lmax_pot), ekbso(4,0:lmax_pot))
+  allocate(projsr(nrpsp8,4,0:lmax_pot), projso(nrpsp8,4,0:lmax_pot))
 
   nproj(:) = 0
   nprojso(:) = 0
@@ -276,22 +279,24 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
         j = 0
       endif
 
-      if(inorm(l,j) == 0) cycle
+      do kp = 1,max(1,nprkb(l,j))
+
+      if(inorm(l,j,kp) == 0) cycle
 
 !     Simpson integration on the uniform grid
 
-      pnorm = vnlpsp8(1,l,j)**2 + vnlpsp8(nrpsp8,l,j)**2
+      pnorm = vnlpsp8(1,l,j,kp)**2 + vnlpsp8(nrpsp8,l,j,kp)**2
       do i = 2,nrpsp8-1,2
-        pnorm = pnorm + 4*vnlpsp8(i,l,j)**2
+        pnorm = pnorm + 4*vnlpsp8(i,l,j,kp)**2
       enddo
       do i = 3,nrpsp8-2,2
-        pnorm = pnorm + 2*vnlpsp8(i,l,j)**2
+        pnorm = pnorm + 2*vnlpsp8(i,l,j,kp)**2
       enddo
       pnorm = pnorm*delr/3
 
 !     V_KB = inorm |vkbproj><vkbproj| in Rydberg
 
-      ekb = (inorm(l,j)*pnorm)/2
+      ekb = (inorm(l,j,kp)*pnorm)/2
 
       if(.not. lso .or. l == 0) then
         fsr = UM
@@ -308,7 +313,7 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
       n = nproj(l)
       ekbsr(n,l) = fsr*ekb
       do i = 1,nrpsp8
-        projsr(i,n,l) = vnlpsp8(i,l,j) / sqrt(pnorm)
+        projsr(i,n,l) = vnlpsp8(i,l,j,kp) / sqrt(pnorm)
       enddo
 
       if(fso /= ZERO) then
@@ -316,9 +321,11 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
         n = nprojso(l)
         ekbso(n,l) = fso*ekb
         do i = 1,nrpsp8
-          projso(i,n,l) = vnlpsp8(i,l,j) / sqrt(pnorm)
+          projso(i,n,l) = vnlpsp8(i,l,j,kp) / sqrt(pnorm)
         enddo
       endif
+
+      enddo
 
     enddo
   enddo
@@ -349,9 +356,9 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
 
   do l = 0,lmax_pot
     if(nproj(l) > 0) then
-      write(iotape,'(i4,23x,1p,2d21.13)') l, (ekbsr(k,l),k=1,nproj(l))
+      write(iotape,'(i4,23x,1p,4d21.13)') l, (ekbsr(k,l),k=1,nproj(l))
       do i = 1,nrpsp8
-        write(iotape,'(i6,1p,3d21.13)') i, rpsp8(i), (projsr(i,k,l),k=1,nproj(l))
+        write(iotape,'(i6,1p,5d21.13)') i, rpsp8(i), (projsr(i,k,l),k=1,nproj(l))
       end do
     elseif(l == lloc) then
       write(iotape,'(i4)') l
@@ -373,9 +380,9 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
   if(lso) then
     do l = 1,lmax_pot
       if(nprojso(l) > 0) then
-        write(iotape,'(i4,23x,1p,2d21.13)') l, (ekbso(k,l),k=1,nprojso(l))
+        write(iotape,'(i4,23x,1p,4d21.13)') l, (ekbso(k,l),k=1,nprojso(l))
         do i = 1,nrpsp8
-          write(iotape,'(i6,1p,3d21.13)') i, rpsp8(i), (projso(i,k,l),k=1,nprojso(l))
+          write(iotape,'(i6,1p,5d21.13)') i, rpsp8(i), (projso(i,k,l),k=1,nprojso(l))
         end do
       endif
     enddo

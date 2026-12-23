@@ -5,15 +5,15 @@
 !>  accurate.
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
-!>  \version      6.1.0
-!>  \date         1980s, 22 June 2021, 25 October 2026.
+!>  \version      6.2.1
+!>  \date         1980s, 22 June 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_test_dsolv2(iter, iconv,                              &
        nr, r, drdi, d2rodr,                                              &
        norb, no, lo, iso, zo,                                            &
        cdv, vhxc, ev, ek, ep,                                            &
-       vlocal, vkbproj, inorm, rpsi,                                     &
+       vlocal, nprkb, vkbproj, inorm, rpsi,                              &
        ifail, iowrite, mxdnr, mxdorb, mxdl)
 
 ! converted to fortran 90, March 1st 2018
@@ -22,6 +22,8 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
 ! mxdnr, mxdl, 17 September 2021. JLM
 ! KB term regularized at nodes of the previous wave-function. 25 October 2026. claude
 ! ifail instead of stop if a wave-function is not found. 8 November 2026. claude+JLM
+! rpsi per orbital (two valence orbitals with the same l, MRPP). 20 December 2026. claude
+! up to two projectors per channel. 22 December 2026. claude
 
   implicit none
 
@@ -52,9 +54,10 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
   integer, intent(in)               ::  iso(mxdorb)                      !<  2*spin or 2*(j-l)
   real(REAL64), intent(in)          ::  zo(mxdorb)                       !<  orbital occupation
 
-  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector
+  integer, intent(in)               ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
+  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector
   real(REAL64), intent(in)          ::  vlocal(mxdnr)                    !<  local pseudopotential
-  integer, intent(in)               ::  inorm(0:mxdl,-1:1)               !<  sign of denominator of KB operator
+  integer, intent(in)               ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
 
   real(REAL64), intent(in)          ::  vhxc(mxdnr,mxdorb)               !<  screening potential in Rydberg for each orbital
 
@@ -71,7 +74,7 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
 
   real(REAL64), intent(inout)       ::  ev(mxdorb)                       !<  orbital energy
 
-  real(REAL64), intent(inout)       ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  wavefunctions (r(i),l,2j-2l).
+  real(REAL64), intent(inout)       ::  rpsi(mxdnr,mxdorb)               !<  wavefunctions (r(i),orbital)
 
 ! allocatable work arrays
 
@@ -89,13 +92,15 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
 
   real(REAL64)   ::  revi
 
-  real(REAL64)   ::  prowav
+  real(REAL64)   ::  prowav(2)                                           !  sign times projection of the previous wave-function, per projector
+  real(REAL64)   ::  vkbr                                                !  KB term times rpsi
 
 
   logical        ::  lsp, lnosp
 
   real(REAL64)   ::  rpsimax                                             !  max |rpsi| of previous wave-function in the range of the projector
-  real(REAL64)   ::  projmax                                             !  max |vkbproj|, defines the range of the projector
+  real(REAL64)   ::  projmax                                             !  max |vkbproj|, defines the range of the projectors
+  logical        ::  lin1, lin2                                          !  inside the range of the projectors
   integer        ::  ja, jb                                              !  limits of region near a node
 
 ! constants
@@ -108,7 +113,7 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
 
 ! counters
 
-  integer     ::  i, j, k, l
+  integer     ::  i, j, k, l, kp, js
 
 
   ifail = 0
@@ -146,18 +151,24 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
 
 !     assume previous wave-function is similar to final
 
+      js = iso(i)
+
       prowav = ZERO
 
-      do k = 1,nr
-        work(k) = drdi(k)*r(k)*rpsi(k,l,iso(i))*vkbproj(k,l,iso(i))
-      enddo
+      do kp = 1,nprkb(l,js)
 
-      do k = 1,nr-4,4
-          prowav = prowav +  7*(work(k  )+work(k+4))                     &
-                          + 32*(work(k+1)+work(k+3))                     &
-                          + 12* work(k+2)
+        do k = 1,nr
+          work(k) = drdi(k)*r(k)*rpsi(k,i)*vkbproj(k,l,js,kp)
+        enddo
+
+        do k = 1,nr-4,4
+            prowav(kp) = prowav(kp) +  7*(work(k  )+work(k+4))           &
+                                    + 32*(work(k+1)+work(k+3))           &
+                                    + 12* work(k+2)
+        enddo
+        prowav(kp) = 2*inorm(l,js,kp)*prowav(kp) / (45*ONE)
+
       enddo
-      prowav = 2*inorm(l,iso(i))*prowav / (45*ONE)
 
       do j = 1,nr
         ar(j) = ZERO
@@ -170,18 +181,21 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
 !     the projector it is replaced by a linear interpolation in r.
 
       projmax = ZERO
-      do j = 2,nr
-        projmax = max(projmax,abs(vkbproj(j,l,iso(i))))
+      do kp = 1,max(1,nprkb(l,js))
+        do j = 2,nr
+          projmax = max(projmax,abs(vkbproj(j,l,js,kp)))
+        enddo
       enddo
       rpsimax = ZERO
       do j = 2,nr
-        if(abs(vkbproj(j,l,iso(i))) > PRANGE*projmax)                    &
-               rpsimax = max(rpsimax,abs(rpsi(j,l,iso(i))))
+        if(inrange(j)) rpsimax = max(rpsimax,abs(rpsi(j,i)))
       enddo
 
       do j = 2,nr
-        if(rpsi(j,l,iso(i)) /= ZERO) then
-          vkbt(j) = prowav*vkbproj(j,l,iso(i))*r(j)/rpsi(j,l,iso(i))
+        if(rpsi(j,i) /= ZERO) then
+          vkbr = prowav(1)*vkbproj(j,l,js,1)
+          if(nprkb(l,js) == 2) vkbr = vkbr + prowav(2)*vkbproj(j,l,js,2)
+          vkbt(j) = vkbr*r(j)/rpsi(j,i)
         else
           vkbt(j) = ZERO
         endif
@@ -189,15 +203,15 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
 
       j = 3
       do while (j <= nr)
-        if(rpsi(j-1,l,iso(i))*rpsi(j,l,iso(i)) <= ZERO .and.             &
-           (abs(vkbproj(j-1,l,iso(i))) > PRANGE*projmax .or.             &
-            abs(vkbproj(j,l,iso(i))) > PRANGE*projmax)) then
+        lin1 = inrange(j-1)
+        lin2 = inrange(j)
+        if(rpsi(j-1,i)*rpsi(j,i) <= ZERO .and. (lin1 .or. lin2)) then
           ja = j-1
-          do while (ja > 2 .and. abs(rpsi(ja,l,iso(i))) < FNODE*rpsimax)
+          do while (ja > 2 .and. abs(rpsi(ja,i)) < FNODE*rpsimax)
             ja = ja-1
           enddo
           jb = j
-          do while (jb < nr .and. abs(rpsi(jb,l,iso(i))) < FNODE*rpsimax)
+          do while (jb < nr .and. abs(rpsi(jb,i)) < FNODE*rpsimax)
             jb = jb+1
           enddo
           do k = ja+1,jb-1
@@ -241,7 +255,7 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
 !     update wave-function for next try
 
       do k = 1,nr
-        rpsi(k,l,iso(i)) = (ar(k) + 2*rpsi(k,l,iso(i))) / 3
+        rpsi(k,i) = (ar(k) + 2*rpsi(k,i)) / 3
       enddo
 
 !     Add to the charge density.
@@ -306,5 +320,19 @@ subroutine atom_kb_test_dsolv2(iter, iconv,                              &
   deallocate(vkbt)
 
   return
+
+  contains
+
+! point j is inside the range of a projector of the channel (l,js)
+
+  logical function inrange(j)
+
+    integer, intent(in)       ::  j
+
+    inrange = abs(vkbproj(j,l,js,1)) > PRANGE*projmax
+    if(nprkb(l,js) == 2) inrange = inrange .or.                          &
+                         abs(vkbproj(j,l,js,2)) > PRANGE*projmax
+
+  end function inrange
 
 end subroutine atom_kb_test_dsolv2

@@ -1,21 +1,23 @@
 !>  writes the pseudopotential in the PSML format (version 1.1),
 !>  semilocal potentials, local potential, KB projectors,
 !>  pseudo wave-functions, valence and core charges.
+!>  A channel with two projectors has two projectors with the same l (and j).
 !>
 !>  \author       claude+J.L.Martins
-!>  \version      6.1.0
-!>  \date         28 October 2026.
+!>  \version      6.2.1
+!>  \date         28 October 2026, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_psml(iotape, fname,                           &
       nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,     &
       nr, r, drdi, zion, npot, lo, vionic, rc,                           &
-      vlocal, llocal, vkbproj, inorm, ev, rpsi, zo, cdc, cdv,            &
+      vlocal, llocal, nprkb, vkbproj, inorm, ev, rpsi, zo, cdc, cdv,     &
       mxdl, mxdnr)
 
 ! written from atom_kb_psd_out_psp8. 28 October 2026. claude
 ! values at r = 0 from symmetric points (grid_interp_even), trailing values
 ! below 1e-12 (was 1e-14, at the roundoff level) of the maximum not written. 8 November 2026. claude+JLM
+! two projectors per channel. 22 December 2026. claude
 
 ! Conventions of PSML (A. Garcia et al., Comput. Phys. Commun. 227, 51 (2018)
 ! and the libPSML documentation), checked with the files of libPSML:
@@ -74,8 +76,9 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
 
   real(REAL64), intent(in)          ::  vlocal(mxdnr)                    !<  r*local pseudopotential (Ry)
   integer, intent(in)               ::  llocal                           !<  angular momentum of local pseudopotential (<0 supremum)
-  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector(r(i),l,2j-2l)
-  integer, intent(in)               ::  inorm(0:mxdl,-1:1)               !<  sign of denominator of KB operator
+  integer, intent(in)               ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
+  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector(r(i),l,2j-2l,k)
+  integer, intent(in)               ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
 
   real(REAL64), intent(in)          ::  ev(0:mxdl,-1:1)                  !<  eigenvalues (l,2j-2l) (Ry)
   real(REAL64), intent(in)          ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  r*wavefunctions (r(i),l,2j-2l)
@@ -388,7 +391,7 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
     character(len=*), intent(in)    ::  cname
     integer, intent(in)             ::  mode
 
-    integer      ::  jj, js
+    integer      ::  jj, js, kp
 
     cset = cname
     write(iotape,'(a)') '<nonlocal-projectors set="'//trim(cset)//'">'
@@ -403,15 +406,18 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
           if(l == llocal) cycle
           js = 0
         endif
-        if(inorm(l,js) == 0) cycle
+
+        do kp = 1,max(1,nprkb(l,js))
+
+        if(inorm(l,js,kp) == 0) cycle
 
 !       V_KB = inorm |vkbproj><vkbproj| in Rydberg, vkbproj = chi (no factor r)
 
         do i = 1,nr
-          f(i) = r(i)*r(i)*vkbproj(i,l,js)*vkbproj(i,l,js)
+          f(i) = r(i)*r(i)*vkbproj(i,l,js,kp)*vkbproj(i,l,js,kp)
         enddo
         pnorm = integ(f)
-        ekb = (inorm(l,js)*pnorm)/2
+        ekb = (inorm(l,js,kp)*pnorm)/2
 
 !       a vanishing projector (the channel of the local potential) is
 !       numerical noise and is not written
@@ -432,7 +438,7 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
         if(mode == 2 .and. fso == ZERO) cycle
 
         do i = 2,nr
-          f(i) = vkbproj(i,l,js) / sqrt(pnorm)
+          f(i) = vkbproj(i,l,js,kp) / sqrt(pnorm)
         enddo
         if(l == 0) then
           call extrap0(f)
@@ -443,7 +449,7 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
 !       in the lj set seq counts the projectors of each l, j
 
         nseq = nseq + 1
-        if(mode == 1) nseq = 1
+        if(mode == 1) nseq = kp
         if(mode == 1) then
           xj = l + js*UM/2
           write(iotape,'(a,a,a,a,a,i0,a,a,a)') '<proj l="', IL(l), '" j="', trim(rfmt(xj)),  &
@@ -457,6 +463,9 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
         endif
         call write_radfunc(f, .TRUE.)
         write(iotape,'(a)') '</proj>'
+
+        enddo
+
       enddo
     enddo
     write(iotape,'(a)') '</nonlocal-projectors>'

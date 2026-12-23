@@ -5,7 +5,7 @@
 !>
 !>  \author       Carlos Loia Reis, Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         1 November 2021, 30 November 2026.
+!>  \date         1 November 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
@@ -15,6 +15,8 @@ subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
       iowrite, mxdnr)
 
 ! reference to the published paper. 30 November 2026. claude+JLM
+! second pseudo-wave-function by outward integration (box state) and scaled.
+!   no node of the first orbital. 22 December 2026. claude
 
  implicit none
 
@@ -88,11 +90,12 @@ subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
   real(REAL64)         ::  ar2p                                          !  derivative of second function at rc
 
   integer              ::  iflag
+  integer              ::  nrevi                                         !  wave-function calculated up to r(nrevi)
+  real(REAL64)         ::  scal                                          !  scale of the second function
 
 ! constants
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64
-  real(REAL64), parameter    ::  TOL = 1.0E-12_REAL64
   character(len=1), parameter   ::  IL(0:6) = (/'s','p','d','f','g','h','i'/)
 
 ! counters
@@ -135,7 +138,11 @@ subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
       nzero, nextr, rz_all, rx_all, ax_all, bx_all,                      &
       mxdnr)
 
-  rzero = rz_all(nzero)
+  if(nzero == 0) then
+    rzero = ZERO
+  else
+    rzero = rz_all(nzero)
+  endif
   rextr = rx_all(nextr)
 
   deallocate(rz_all)
@@ -232,13 +239,22 @@ subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
     vj(j) = vscr(j) + (lo*(lo+1))/(r(j)*r(j))
   enddo
 
-  call atom_atm_difnrl_bound(nr, r, drdi, d2rodr, vj, ar, br,            &
-      lo+2, lo, ev2, iflag, TOL,                                         &
+! outward integration at ev2 up to r_c, scaled to the all-electron function at r_c, all-electron beyond r_c
+! (as in atom_psd_mrpp_func).
+
+  call atom_atm_difnrl_one(jrc, r, drdi, d2rodr, vj, ar, br,             &
+      lo, ev2, r(jrc), nrevi, iflag,                                     &
       iowrite, mxdnr)
 
-  do j = 1,nr
-    rpsi_ps(j,2) = ar(j)
+  scal = rpsi_ae(jrc,2) / ar(jrc)
+  do j = 1,jrc
+    rpsi_ps(j,2) = scal*ar(j)
   enddo
+  if(jrc < nr) then
+    do j = jrc+1,nr
+      rpsi_ps(j,2) = rpsi_ae(j,2)
+    enddo
+  endif
 
   if(lo < 7) then
     write(iowrite,'(1x,i1,a1,f6.1,14f12.6)') lo+1, IL(lo), 0.5*ISO,      &

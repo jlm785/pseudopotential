@@ -1,8 +1,8 @@
 !>  Transforms to Fourier space all the radial quantities
 !>
 !>  \author       Norm Troullier, J.L.Martins
-!>  \version      6.2.0
-!>  \date         early 90s, May 2012, 1 September 2021, 17 November 2026.
+!>  \version      6.2.1
+!>  \date         early 90s, May 2012, 1 September 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_pot_four(npot, lo, irel, nicore, nr, r, drdi, zion,   &
@@ -17,6 +17,7 @@ subroutine atom_kb_pot_four(npot, lo, irel, nicore, nr, r, drdi, zion,   &
 ! nrm -> nrm-1 bug. 20 October 2021. JLM
 ! deallocate, 19 May 2022. JLM
 ! Fourier transform of the kinetic energy density moved to atom_kb_tauc_cutoff. 17 November 2026. claude+JLM
+! up to two projectors per channel. 22 December 2026. claude
 
 
   implicit none
@@ -50,8 +51,8 @@ subroutine atom_kb_pot_four(npot, lo, irel, nicore, nr, r, drdi, zion,   &
   real(REAL64), intent(in)          ::  delqbas                          !<  spacing of the fourier grid for basis
 
   real(REAL64), intent(in)          ::  vlocal(mxdnr)                    !<  r*local pseudopotential
-  integer, intent(in)               ::  inorm(0:mxdl,-1:1)               !<  sign of denominator of KB operator
-  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector
+  integer, intent(in)               ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
+  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector
   real(REAL64), intent(in)          ::  cdc(mxdnr)                       !<  4*pi*r**2 charge density of core
   real(REAL64), intent(in)          ::  cdv(mxdnr)                       !<  4*pi*r**2 charge density of valence.  kb_conv is not spin polarized...
   integer, intent(in)               ::  n_bsets                          !<  number of atomic basis sets
@@ -63,7 +64,7 @@ subroutine atom_kb_pot_four(npot, lo, irel, nicore, nr, r, drdi, zion,   &
 
   real(REAL64), intent(out)         ::  vlocft(0:nqmax)                  !<  Fourier transform of local pseudopotential
   real(REAL64), intent(out)         ::  vql0                             !<  zero frequency of the integral without the Coulomb part
-  real(REAL64), intent(out)         ::  vkbprft(0:nqmax,0:mxdl,-1:1)     !<  Fourier transform of kb-projector
+  real(REAL64), intent(out)         ::  vkbprft(0:nqmax,0:mxdl,-1:1,2)   !<  Fourier transform of kb-projector
   real(REAL64), intent(out)         ::  cdcft (0:nqmax)                  !<  Fourier transform of 4*pi*r**2 charge density of core
   real(REAL64), intent(out)         ::  cdvft(0:nqmax)                   !<  Fourier transform of 4*pi*r**2 charge density of valence.  kb_conv is not spin polarized...
   real(REAL64), intent(out)         ::  basft(0:nqmaxbas,mxdbas,mxdset)  !< Fourier (Bessel) transform of the radial wavefunction
@@ -87,7 +88,7 @@ subroutine atom_kb_pot_four(npot, lo, irel, nicore, nr, r, drdi, zion,   &
 
 ! counters
 
-  integer                  :: i, j, k, nb
+  integer                  :: i, j, k, nb, kp
 
   allocate(fin(mxdnr))
   allocate(fout(0:nqmax),yp(0:nqmax))
@@ -114,10 +115,11 @@ subroutine atom_kb_pot_four(npot, lo, irel, nicore, nr, r, drdi, zion,   &
   do j = -jmax,jmax
 
     do i = 1,npot(j)
+    do kp = 1,2
       l = lo(i,j)
-      if(inorm(l,j) /= 0) then
+      if(inorm(l,j,kp) /= 0) then
         do k = nr,1,-1
-          if (abs(vkbproj(k,l,j)) < TINYR) then
+          if (abs(vkbproj(k,l,j,kp)) < TINYR) then
             nrm = k
           else
             exit
@@ -125,16 +127,17 @@ subroutine atom_kb_pot_four(npot, lo, irel, nicore, nr, r, drdi, zion,   &
         enddo
 
         do k = 1,nrm
-          fin(k) = vkbproj(k,l,j)
+          fin(k) = vkbproj(k,l,j,kp)
         enddo
 
         call ft_precise(nrm-1, nqnl, r, drdi, yp, fin, fout, l)
 
         do k = 0,nqnl
-          vkbprft(k,l,j) = fout(k)
+          vkbprft(k,l,j,kp) = fout(k)
         enddo
 
       endif
+    enddo
     enddo
 
   enddo

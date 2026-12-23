@@ -1,8 +1,8 @@
 !>  kb test calculation for a given atomic configuration
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
-!>  \version      6.1.0
-!>  \date         22 June 2021, 28 October 2026.
+!>  \version      6.2.1
+!>  \date         22 June 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_test_scf(etotal, ifail,                               &
@@ -20,6 +20,8 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 ! absolute values in the convergence criterion (as atom_atm_scf),
 ! convergence test on min(1,r)*v (GGA noise at small r). 28 October 2026. JLM+claude
 ! ifail instead of stop if there is no self-consistent solution. 8 November 2026. claude+JLM
+! rpsi per orbital (two valence orbitals with the same l, MRPP). 20 December 2026. claude
+! up to two projectors per channel. 22 December 2026. claude
 
 
   implicit none
@@ -81,9 +83,9 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
   real(REAL64), allocatable         ::  cdc(:)                           !  core charge density (total)
   real(REAL64), allocatable         ::  cdv(:,:)                         !  valence charge density (total)
 
-  real(REAL64), allocatable         ::  vhxc_orb(:,:)                     !  screening potential in input (Ry)
+  real(REAL64), allocatable         ::  vhxc_orb(:,:)                    !  screening potential in input (Ry)
 
-  real(REAL64), allocatable         ::  rpsi(:,:,:)                      !  wavefunctions (r(i),l,2j-2l).
+  real(REAL64), allocatable         ::  rpsi(:,:)                        !  wavefunctions (r(i),orbital)
 
   real(REAL64), allocatable         ::  vhxc_out(:,:)                    !  screening potential in Rydberg
   real(REAL64), allocatable         ::  vhxc_in(:,:)                     !  screening potential in Rydberg
@@ -94,8 +96,9 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
   integer, allocatable              ::  lpot(:,:)                        !  angular momentum l ot potential
   real(REAL64), allocatable         ::  vlocal(:)                        !  local pseudopotential
-  integer , allocatable             ::  inorm(:,:)                       !  sign of denominator of KB operator
-  real(REAL64), allocatable         ::  vkbproj(:,:,:)                   !  kb-projector
+  integer , allocatable             ::  nprkb(:,:)                       !  number of projectors of channel (l,2j-2l)
+  integer , allocatable             ::  inorm(:,:,:)                     !  sign of denominator of KB operator
+  real(REAL64), allocatable         ::  vkbproj(:,:,:,:)                 !  kb-projector
 
 ! allocatable arrays for dmixp
 
@@ -105,7 +108,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
   character(len=1)                  ::  ispp                             !  spin polarization  ' ', 's', 'r'
   character(len=3)                  ::  irel                             !  flag for relativistic (r) or spin-polarized (s) original calculation
-  integer                           ::  ifcore                           !<  0 no partial core correction, 1 partial xc, 2 partial hartree
+  integer                           ::  ifcore                           !  0 no partial core correction, 1 partial xc, 2 partial hartree
   character(len=10)                 ::  irdate, irvers                   !  date and version of original calculation
 
   real(REAL64)                      ::  znuc                             !  nuclear charge
@@ -190,14 +193,15 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
   allocate(ek(mxdorb))
   allocate(ep(mxdorb))
 
-  allocate(rpsi(mxdnr,0:mxdl,-1:1))
+  allocate(rpsi(mxdnr,mxdorb))
 
   allocate(vmem(mxdnr,4,-1:1))
 
   allocate(lpot(mxdl+1,-1:1))
   allocate(vlocal(mxdnr))
-  allocate(inorm(0:mxdl,-1:1))
-  allocate(vkbproj(mxdnr,0:mxdl,-1:1))
+  allocate(nprkb(0:mxdl,-1:1))
+  allocate(inorm(0:mxdl,-1:1,2))
+  allocate(vkbproj(mxdnr,0:mxdl,-1:1,2))
 
   call atom_kb_test_start(nameat, ititle, icorr, ispp,                   &
        nval, ni, li, zd, zu, evd,                                        &
@@ -215,7 +219,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
   call atom_kb_test_in_real(iopsd, filepsd,                              &
       nameat, icorr, irel, ifcore, irdate, irvers,                       &
       npot, lpot, nr, a, b, r, drdi, d2rodr, zion,                       &
-      vlocal, inorm, vkbproj, cdc, cdv,                                  &
+      vlocal, nprkb, inorm, vkbproj, cdc, cdv,                           &
       mxdl, mxdnr)
 
   do i = 1,nr
@@ -248,7 +252,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
   call atom_kb_test_dsolv1(nr, a, b, r, drdi, norb,                      &
       no, lo, iso, zo, cdv, vhxc_out, ev,                                &
-      vlocal, vkbproj, inorm, rpsi,                                      &
+      vlocal, nprkb, vkbproj, inorm, rpsi,                               &
       iowrite, mxdnr, mxdorb, mxdl)
 
   do iter = 1,maxit
@@ -269,8 +273,8 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
     call atom_kb_test_dsolv2(iter, iconv,                                &
         nr, r, drdi, d2rodr,                                             &
         norb, no, lo, iso, zo,                                           &
-        cdv, vhxc_orb, ev, ek, ep,                                        &
-        vlocal, vkbproj, inorm, rpsi,                                    &
+        cdv, vhxc_orb, ev, ek, ep,                                       &
+        vlocal, nprkb, vkbproj, inorm, rpsi,                             &
         ifail, iowrite, mxdnr, mxdorb, mxdl)
 
     if(ifail /= 0) exit
@@ -281,7 +285,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 !   set up output electronic potential from charge density
 
     call atom_atm_velect(iter, iconv, icorr, ispp, ifcore,               &
-        nr, r, drdi, zel, cdv, cdc, vhxc_out, etot,                          &
+        nr, r, drdi, zel, cdv, cdc, vhxc_out, etot,                      &
         iowrite, mxdnr)
 
 !   check for convergence
@@ -367,6 +371,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
     deallocate(lpot)
     deallocate(vlocal)
+    deallocate(nprkb)
     deallocate(inorm)
     deallocate(vkbproj)
 
@@ -434,6 +439,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
   deallocate(lpot)
   deallocate(vlocal)
+  deallocate(nprkb)
   deallocate(inorm)
   deallocate(vkbproj)
 

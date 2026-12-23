@@ -1,14 +1,15 @@
 !>  writes the KB pseudopotential in the Quantum Espresso UPF format
+!>  A channel with two projectors has two betas with the same l (and j).
 !>
 !>  \author       J.L.Martins
-!>  \version      6.1.0
-!>  \date         October 2018. 31 January 2026.
+!>  \version      6.2.1
+!>  \date         October 2018. 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_upf(iotape, fname,                            &
       nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,     &
       nr, r,  zion, vlocal, cdc, cdv,                                    &
-      llocal, lmax_pot, vkbproj, inorm, lmax_psi, rpsi,                  &
+      llocal, lmax_pot, nprkb, vkbproj, inorm, lmax_psi, rpsi,           &
       mxdl, mxdnr)
 
 ! Adapted by JLMartins October 2018
@@ -16,6 +17,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 ! psdtitle, bug/feature reported by Raymond Atta-Fynn, 19 May 2022. JLM
 ! Valid now for pseudopotentials wit spin-orbit. 16 November 2024.
 ! Renamed atom_kb_psd_out_interp. 31 January 2026. JLM
+! two projectors per channel. 22 December 2026. claude
 
   implicit none
 
@@ -51,8 +53,9 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
   integer, intent(in)               ::  llocal                           !<  angular momentum of local pseudopotential (<0 supremum)
   integer                           ::  lmax_pot                         !<  maximum angular momentum in potential
-  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector(r(i),l,2j-2l)
-  integer, intent(in)               ::  inorm(0:mxdl,-1:1)               !<  sign of denominator of KB operator
+  integer, intent(in)               ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
+  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector(r(i),l,2j-2l,k)
+  integer, intent(in)               ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
 
   integer, intent(in)               ::  lmax_psi                         !<  maximum angular momentum in wave-functions
   real(REAL64), intent(in)          ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  wavefunctions (r(i),l,2j-2l).
@@ -79,7 +82,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
   real(REAL64), allocatable        ::  rupf(:)                           !  radial grid points   rupf(i) = a*(exp(b*(i-1))), i=1,...,nrupf
   real(REAL64), allocatable        ::  rabupf(:)                         !  d rupf(i) / d i
   real(REAL64), allocatable        ::  vlocupf(:)                        !  local pseudopotential (not r*vlocal) for UPF
-  real(REAL64), allocatable        ::  vnlupf(:,:,:)                     !  kb-projectors (multiplied by r) for UPF
+  real(REAL64), allocatable        ::  vnlupf(:,:,:,:)                   !  kb-projectors (multiplied by r) for UPF
   real(REAL64), allocatable        ::  dij(:,:)                          !  d_ij = inorm(i)*delta_ij
   real(REAL64), allocatable        ::  chi(:,:,:)                        !  wavefunctions (r(i),l,2j-2l) for UPF (r*psi)
   real(REAL64), allocatable        ::  cdcupf(:)                         !  charge density of core.
@@ -87,6 +90,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
   integer, allocatable             ::  l_vnl(:)                          !  angular momentum for projector i
   integer, allocatable             ::  is_vnl(:)                         !  2(j-l) for projector i
+  integer, allocatable             ::  k_vnl(:)                          !  order of projector i in its channel
 
   integer, allocatable             ::  l_chi(:)                          !  angular momentum for wave-function i
   integer, allocatable             ::  is_chi(:)                         !  2(j-l) for wave-function i
@@ -135,7 +139,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 ! the wavefunctions and charge densities (core and valence)
 
   allocate(vlocupf(nrupf))
-  allocate(vnlupf(nrupf,0:mxdl,-1:1))
+  allocate(vnlupf(nrupf,0:mxdl,-1:1,2))
   allocate(chi(nrupf,0:mxdl,-1:1))
   allocate(cdcupf(nrupf))
   allocate(cdvupf(nrupf))
@@ -152,16 +156,17 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
   allocate(o_conf(0:lmax_pot,2))
   allocate(r_core(0:lmax_pot))
 
-  allocate(l_vnl(2*lmax_pot+1))
-  allocate(is_vnl(2*lmax_pot+1))
+  allocate(l_vnl(2*(2*lmax_pot+1)))
+  allocate(is_vnl(2*(2*lmax_pot+1)))
+  allocate(k_vnl(2*(2*lmax_pot+1)))
 
   allocate(l_chi(2*lmax_pot+1))
   allocate(is_chi(2*lmax_pot+1))
 
   call atom_kb_psd_out_upf_config(lmax_pot, psdtitle, lso,               &
-      llocal, inorm,                                                     &
+      llocal, nprkb, inorm,                                              &
       n_conf, l_skip, o_conf, r_core,                                    &
-      nproj, l_vnl, is_vnl, nchi, l_chi, is_chi,                         &
+      nproj, l_vnl, is_vnl, k_vnl, nchi, l_chi, is_chi,                  &
       mxdl)
 
 
@@ -175,7 +180,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
     enddo
   enddo
   do np = 1,nproj
-    dij(np,np) = UM * inorm(l_vnl(np),is_vnl(np))
+    dij(np,np) = UM * inorm(l_vnl(np),is_vnl(np),k_vnl(np))
   enddo
 
 
@@ -359,7 +364,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
               write(iotape,'("  ultrasoft_cutoff_radius=''",e22.15,"''")') ZERO
               write(iotape,'(a1)') ">"
 
-              write(iotape,'(4(1x,e24.15,1x))') vnlupf(:,l,is)
+              write(iotape,'(4(1x,e24.15,1x))') vnlupf(:,l,is,k_vnl(np))
 
             write(iotape,'(a10,i1,a1)') "</PP_BETA.",np,">"
 
@@ -456,6 +461,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
   deallocate(l_vnl)
   deallocate(is_vnl)
+  deallocate(k_vnl)
   deallocate(l_chi)
   deallocate(is_chi)
 

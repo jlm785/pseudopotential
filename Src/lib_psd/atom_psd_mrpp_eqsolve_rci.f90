@@ -2,11 +2,11 @@
 !>  multiple reference pseudopotential (MRPP) scheme of
 !>  C. L. Reis, J. M. Pacheco and J. L. Martins,
 !>  Phys. Rev. B 68, 155111 (2003), https://doi.org/10.1103/PhysRevB.68.155111
-!>  using a reverse communication interface
+!>  using a reverse communication interface.
 !>
 !>  \author       Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         4 November 2021, 30 November 2026.
+!>  \date         4 November 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
@@ -16,6 +16,7 @@ subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
 ! extracted from the atom_psd_tm2 code. 29 October 2021. JLM
 ! deallocation, 19 May 2022. JLM
 ! reference to the published paper. 30 November 2026. claude+JLM
+! analytic jacobian at every iteration. 22 December 2026. claude
 
   implicit none
 
@@ -56,7 +57,6 @@ subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
   real(REAL64)                      ::  errsq                            !  sum of square errors
 
   logical         ::  lnewjac
-  integer         ::  njac
   integer         ::  ireturn
 
 ! allocatable arrays
@@ -82,7 +82,6 @@ subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
   allocate(xjac(0:MRPP,0:MRPP))
 
   lnewjac = .TRUE.
-  njac = 0
 
   do its = 1,MAXITS
 
@@ -91,13 +90,17 @@ subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
         errsq, fvec, xj,                                                 &
         iowrite, mxdnr)
 
+!   the jacobian of atom_psd_mrpp_func is exact and cheap, Broyden updates
+!   stalled (Sn, fixed 5d energy 0.1-0.2 Ry)
+
+    lnewjac = .TRUE.
+
     if(lnewjac) then
       do j = 0,MRPP
       do k = 0,MRPP
         xjac(k,j) = xj(k,j)
       enddo
       enddo
-      njac = njac+1
     endif
 
     call broyden_step(MRPP+1, bkrk, fvec, TOLF, xjac, MRPP+1, lnewjac, ireturn)

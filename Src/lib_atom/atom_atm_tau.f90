@@ -3,8 +3,8 @@
 !>  Doumont, Tran, Blaha PRB 105, 195138 (2022), Eqs. (1) and (5), for the relativistic case
 !>
 !>  \author       Emmi Gareis
-!>  \version      6.2.0
-!>  \date         2025, 3 January 2026. 11 December 2026.
+!>  \version      6.2.1
+!>  \date         2005, 3 January 2026. 11 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_tau(ispp, ar, br, nr, r,                             &
@@ -14,8 +14,8 @@ subroutine atom_atm_tau(ispp, ar, br, nr, r,                             &
 ! Written in atom_atm_orban by Emmi Gareis in collaboration with Ingo Schelter and Stephan Kümmel.
 ! Separated in an autonomous subroutine, 3 January 2025. JLM
 ! Bug introduced by JLM (l+1=l) eliminated by EG. 14 April 2026. EG
-!    Relativistic case: positive definite tau from the derivatives of the major and minor
-! components, the previous form was the symmetric tau - lap(rho)/4 (rydberg). 12 November 2026. JLM+claude
+! Relativistic case: positive definite tau from the derivatives of the major and minor
+!   components, the previous form was the symmetric tau - lap(rho)/4 (rydberg). 12 November 2026. JLM+claude
 ! Reference for the relativistic positive definite tau (Doumont, Tran, Blaha). 11 December 2026. claude+JLM
 
 

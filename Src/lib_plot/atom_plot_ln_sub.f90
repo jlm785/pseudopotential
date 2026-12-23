@@ -5,7 +5,7 @@
 !>
 !>  \author       Norm Troullier, Manuel Maria Alemany, Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         1980s and 1990s, 21 August 2021, 30 November 2026.
+!>  \date         1980s and 1990s, 21 August 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
@@ -47,6 +47,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
 ! lmax_ps for the pseudopotential log derivatives. 25 October 2026. JLM+claude
 ! plot lmax up to mxdl+1. 25 October 2026. claude
 ! energy derivative at the eigenvalues, eigenvalues passed to the plots. 30 November 2026. claude+JLM
+! up to two projectors per channel. 22 December 2026. claude
 
   implicit none
 
@@ -118,14 +119,15 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   real(REAL64), allocatable         ::  tauc_total(:)                    !  core kinetic energy density
 
   real(REAL64), allocatable         ::  vlocal(:)                        !  local potentia in KB pseudopotentials
-  real(REAL64), allocatable         ::  vkbproj(:,:,:)                   !  kb-projector
-  integer, allocatable              ::  inorm(:,:)                       !  sign of denominator of KB operator
+  integer, allocatable              ::  nprkb(:,:)                       !  number of projectors of channel (l,2j-2l)
+  real(REAL64), allocatable         ::  vkbproj(:,:,:,:)                 !  kb-projector
+  integer, allocatable              ::  inorm(:,:,:)                     !  sign of denominator of KB operator
 
   real(REAL64), allocatable         ::  ehist(:)                         !  energy in histogram
 
   real(REAL64), allocatable         ::  dlog_t(:,:)                      !  log derivatives all-electron
   real(REAL64), allocatable         ::  dlog_p(:,:)                      !  log derivatives semi-local pseudopotential
-  real(REAL64), allocatable         ::  dlog_k(:,:)                     !  log derivatives non-local KB pseudopotential
+  real(REAL64), allocatable         ::  dlog_k(:,:)                      !  log derivatives non-local KB pseudopotential
 
   integer                           ::  nev                              !  number of all-electron valence eigenvalues
   integer, allocatable              ::  isc_ev(:)                        !  scattering channel of the eigenvalue (0 if not plotted)
@@ -232,8 +234,9 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   allocate(tauc_total(mxdnr))
 
   allocate(vlocal(mxdnr))
-  allocate(vkbproj(mxdnr,0:mxdl,-1:1))
-  allocate(inorm(0:mxdl,-1:1))
+  allocate(nprkb(0:mxdl,-1:1))
+  allocate(vkbproj(mxdnr,0:mxdl,-1:1,2))
+  allocate(inorm(0:mxdl,-1:1,2))
 
 ! open and read in data from file DATAFILE
 
@@ -424,7 +427,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   call atom_plot_ln_in_psd(iopsd, pseudo, .FALSE.,                       &
       nameat, icorr, irel, ifcore,                                       &
       norb_ps, lo_ps, iso_ps, nr, r, drdi, d2rodr, znuc,                 &
-      vionic, cdc, cdv,  vlocal, vkbproj, inorm,                         &
+      vionic, cdc, cdv,  vlocal, nprkb, vkbproj, inorm,                  &
       mxdorb, mxdl, mxdnr)
 
   lmax_ps = maxval(lo_ps(1:norb_ps))
@@ -438,10 +441,10 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
       nr, r, drdi, zval, cdv, cdc, vhxc, etot,                           &
       iowrite, mxdnr)
 
-  call atom_plot_ln_nokb(' ', npoint, numtotal, ehist, dlog_p,            &
-        nr, r, drdi, d2rodr,                                              &
-        nsc, lo_sc, iso_sc, znuc,                                         &
-        lmax_ps, vionic, vhxc,                                            &
+  call atom_plot_ln_nokb(' ', npoint, numtotal, ehist, dlog_p,           &
+        nr, r, drdi, d2rodr,                                             &
+        nsc, lo_sc, iso_sc, znuc,                                        &
+        lmax_ps, vionic, vhxc,                                           &
         iowrite, mxdnr, mxdl, mxdsc, mxdpts)
 
 
@@ -452,7 +455,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
     call atom_plot_ln_in_psd(iokb, pseudokb, .TRUE.,                     &
         nameat, icorr, irel, ifcore,                                     &
         norb_ps, lo_ps, iso_ps, nr, r, drdi, d2rodr, znuc,               &
-        vionic, cdc, cdv,  vlocal, vkbproj, inorm,                       &
+        vionic, cdc, cdv,  vlocal, nprkb, vkbproj, inorm,                &
         mxdorb, mxdl, mxdnr)
 
     lmax_ps = maxval(lo_ps(1:norb_ps))
@@ -472,7 +475,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
     call atom_plot_ln_kb(npoint, numtotal, ehist, dlog_k,                &
         nr, r, drdi, d2rodr,                                             &
         nsc, lo_sc, iso_sc,                                              &
-        lmax_ps, vkbproj, vionic, vhxc, vlocal, inorm,                   &
+        lmax_ps, nprkb, vkbproj, vionic, vhxc, vlocal, inorm,            &
         iowrite, mxdnr, mxdl, mxdsc, mxdpts)
 
   endif
@@ -511,6 +514,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   deallocate(cdc, cdv)
 
   deallocate(vlocal)
+  deallocate(nprkb)
   deallocate(vkbproj)
   deallocate(inorm)
 

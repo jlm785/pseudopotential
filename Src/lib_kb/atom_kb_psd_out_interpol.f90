@@ -4,8 +4,8 @@
 !>  Used for the UPF and psp8 formats
 !>
 !>  \author       J.L.Martins
-!>  \version      6.0.9
-!>  \date         15 November 2024.
+!>  \version      6.2.1
+!>  \date         15 November 2024, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
@@ -15,6 +15,7 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
 
 ! Extracted from atom_kb_psd_out_upf. 15 November 2024. JLM
 ! values at r = 0 from symmetric points (grid_interp_even). 8 November 2026. claude+JLM
+! two projectors per channel. 22 December 2026. claude
 
   implicit none
 
@@ -40,7 +41,7 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
   real(REAL64), intent(in)          ::  cdv(mxdnr)                       !<  4*pi*r**2 charge density of valence.  kb_conv is not spin polarized...
 
   integer                           ::  lmax_pot                         !<  maximum angular momentum in potential
-  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector(r(i),l,2j-2l)
+  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector(r(i),l,2j-2l,k)
 
   integer, intent(in)               ::  lmax_psi                         !<  maximum angular momentum in wave-functions
   real(REAL64), intent(in)          ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  wavefunctions (r(i),l,2j-2l).
@@ -48,7 +49,7 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
 ! output
 
   real(REAL64), intent(out)         ::  vlocupf(nrupf)                   !<  local pseudopotential (not r*vlocal) for UPF
-  real(REAL64), intent(out)         ::  vnlupf(nrupf,0:mxdl,-1:1)        !<  kb-projectors (multiplied by r) for UPF
+  real(REAL64), intent(out)         ::  vnlupf(nrupf,0:mxdl,-1:1,2)      !<  kb-projectors (multiplied by r) for UPF
   real(REAL64), intent(out)         ::  chi(nrupf,0:mxdl,-1:1)           !<  wavefunctions (r(i),l,2j-2l) for UPF (r*psi)
   real(REAL64), intent(out)         ::  cdcupf(nrupf)                    !<  charge density of core (rho, not 4*pi*r**2 rho).
   real(REAL64), intent(out)         ::  cdvupf(nrupf)                    !<  4*pi*r**2 charge density of valence.
@@ -78,7 +79,7 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
 
 ! counters
 
-  integer       ::   i, j, l
+  integer       ::   i, j, l, kp
 
 
   allocate(yp(nr),ypp(nr),wlu(nr,3))
@@ -143,7 +144,8 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
       endif
 
       do j = jmin,jmax
-        if(abs(vkbproj(i,l,j)) > EPS/100) then
+        if(abs(vkbproj(i,l,j,1)) > EPS/100 .or.                          &
+           abs(vkbproj(i,l,j,2)) > EPS/100) then
           lexit = .TRUE.
 
           exit
@@ -185,7 +187,7 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
     stop
   endif
 
-  vnlupf(:,:,:) = ZERO
+  vnlupf(:,:,:,:) = ZERO
 
   do l = 0,lmax_pot
 
@@ -199,29 +201,35 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
     endif
 
     do j = jmin,jmax
+    do kp = 1,2
 
-      call splift (r, vkbproj(:,l,j), yp, ypp, nr, wlu, ierr, 1,         &
-                   ZERO,ZERO,ZERO,ZERO)
+      if(kp /= 2 .or. maxval(abs(vkbproj(:,l,j,2))) > EPS) then
 
-      if(ierr /= 1) then
-        write(6,*) '   STOPPED in atom_kb_psd_out_interp'
-        write(6,*) '   error in splift vkbproj  ', l
-        stop
+        call splift (r, vkbproj(:,l,j,kp), yp, ypp, nr, wlu, ierr, 1,        &
+                     ZERO,ZERO,ZERO,ZERO)
+
+        if(ierr /= 1) then
+          write(6,*) '   STOPPED in atom_kb_psd_out_interp'
+          write(6,*) '   error in splift vkbproj  ', l
+          stop
+        endif
+
+        call splint (r, vkbproj(:,l,j,kp), ypp, nr, rupf, vnlupf(:,l,j,kp),  &
+                     ypi, yppi, nrange_upf, ierr)
+
+        if(ierr /= 1) then
+          write(6,*) '   STOPPED in atom_kb_psd_out_interp'
+          write(6,*) '   error in splint vkbproj  ', l
+          stop
+        endif
+
+        do i = 1,nrupf
+          vnlupf(i,l,j,kp) = vnlupf(i,l,j,kp)*rupf(i)
+        enddo
+
       endif
 
-      call splint (r, vkbproj(:,l,j), ypp, nr, rupf, vnlupf(:,l,j),      &
-                   ypi, yppi, nrange_upf, ierr)
-
-      if(ierr /= 1) then
-        write(6,*) '   STOPPED in atom_kb_psd_out_interp'
-        write(6,*) '   error in splint vkbproj  ', l
-        stop
-      endif
-
-      do i = 1,nrupf
-        vnlupf(i,l,j) = vnlupf(i,l,j)*rupf(i)
-      enddo
-
+    enddo
     enddo
 
   enddo
@@ -300,6 +308,7 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
 
   imin = 1
   if(abs(rupf(1)) < EPS) then
+
     imin = 2
     do i = 2,nr
       f(i-1) = cdc(i) / (PI4*r(i)*r(i))
@@ -310,7 +319,9 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
     else
       cdcupf(1) = cdcupf(2) / (PI4*rupf(2)*rupf(2))
     endif
+
   endif
+
   do i = imin,nrupf
     cdcupf(i) = cdcupf(i) / (PI4*rupf(i)*rupf(i))
   enddo

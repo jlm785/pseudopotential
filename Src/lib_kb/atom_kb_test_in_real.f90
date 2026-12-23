@@ -1,20 +1,22 @@
 !>  Reads a file (default pseudokb.dat) with the pseudopotential
 !>  in Kleinman Bylander form in real space
+!>  A channel with two projectors has its l in two consecutive records.
 !>
 !>  \author       Norm Troullier, J.L.Martins
-!>  \version      6.0.8
-!>  \date         13 August 2021, 19 May 2022.
+!>  \version      6.2.1
+!>  \date         13 August 2021, 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
       nameat, icorr, irel, ifcore, irdate, irvers,                       &
       npot, lpot, nr, a, b, r, drdi, d2rodr, zion,                       &
-      vlocal, inorm, vkbproj, cdc, cdv,                                  &
+      vlocal, nprkb, inorm, vkbproj, cdc, cdv,                           &
       mxdl, mxdnr)
 
 ! adapted from the old program August 2021. JLM
 ! mxdl, mxdnr, 17 September 2021. JLM
 ! irayps, psdtitle, 19 May 2022. JLM
+! two projectors per channel. 22 December 2026. claude
 
 
   implicit none
@@ -52,8 +54,9 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
   real(REAL64), intent(out)         ::  zion                             !<  ionic charge
 
   real(REAL64), intent(out)         ::  vlocal(mxdnr)                    !<  local pseudopotential
-  integer, intent(out)              ::  inorm(0:mxdl,-1:1)               !<  sign of denominator of KB operator
-  real(REAL64), intent(out)         ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  kb-projector
+  integer, intent(out)              ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
+  integer, intent(out)              ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
+  real(REAL64), intent(out)         ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  kb-projector
   real(REAL64), intent(out)         ::  cdc(mxdnr)                       !<  4*pi*r**2 charge density of core
   real(REAL64), intent(out)         ::  cdv(mxdnr,-1:1)                  !<  4*pi*r**2 charge density of valence.  kb_conv is not spin polarized...
 
@@ -64,6 +67,8 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
   character(len=4)      ::  nicore                                       !  flag for core correction
   character(len=2)      ::  icorrt, namet
   integer               ::  nrm
+  integer               ::  nrec(-1:1)                                   !  number of projector records
+  integer               ::  ll                                           !  angular momentum of record
 
   character(len=10)     ::  irayps(4)                                    !  type of pseudopotential
   character(len=10)     ::  psdtitle(20)                                 !  pseudopotential parameters
@@ -75,14 +80,14 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
 
 ! counters
 
-  integer                  :: i, j
+  integer                  :: i, j, k, js
 
 
   open(unit = iopsd, file = filepsd, status = 'old', form = 'unformatted')
 
   read(iopsd) namet, icorrt, irel, nicore, irdate, irvers,               &
      (irayps(i),i=1,4), (psdtitle(i),i=1,7),                             &
-     npot(0), npot(-1), nrm, a, b, zion
+     nrec(0), nrec(-1), nrm, a, b, zion
 
   if(namet /= nameat) then
     write(6,*)
@@ -116,7 +121,7 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
 
   endif
 
-  npot(1) = npot(0)
+  nrec(1) = nrec(0)
 
   read(iopsd) (r(i),i=2,nr)
   r(1) = ZERO
@@ -139,25 +144,32 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
 
 ! Read the potentials from the current pseudokb.dat file
 
-  if(irel == 'rel') then
+  nprkb(:,:) = 0
+  inorm(:,:,:) = 0
+  vkbproj(:,:,:,:) = ZERO
+  npot(:) = 0
 
-    do i = 1,npot(1)
-      read(iopsd) lpot(i, 1), (vkbproj(j,lpot(i, 1), 1),j=2,nr)
-      vkbproj(1,lpot(i, 1), 1) = ZERO
-    enddo
-    do i = 1,npot(-1)
-      read(iopsd) lpot(i,-1), (vkbproj(j,lpot(i,-1),-1),j=2,nr)
-      vkbproj(1,lpot(i,-1),-1) = ZERO
-    enddo
+! records of j = l+1/2 come before those of j = l-1/2
 
-  else
-
-    do i = 1,npot(0)
-      read(iopsd) lpot(i, 0), (vkbproj(j,lpot(i, 0), 0),j=2,nr)
-      vkbproj(1,lpot(i, 0), 0) = ZERO
-    enddo
-
-  endif
+  do js = 1,-1,-1
+    if((irel == 'rel' .and. js /= 0) .or. (irel /= 'rel' .and. js == 0)) then
+      do i = 1,nrec(js)
+        read(iopsd) ll
+        backspace(iopsd)
+        if(npot(js) == 0) then
+          npot(js) = 1
+          lpot(1,js) = ll
+        elseif(ll /= lpot(npot(js),js)) then
+          npot(js) = npot(js) + 1
+          lpot(npot(js),js) = ll
+        endif
+        nprkb(ll,js) = nprkb(ll,js) + 1
+        k = nprkb(ll,js)
+        read(iopsd) ll, (vkbproj(j,ll,js,k),j=2,nr)
+        vkbproj(1,ll,js,k) = ZERO
+      enddo
+    endif
+  enddo
 
 ! read the charge densities from the current pseudokb.dat file
 
@@ -173,21 +185,23 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
   read(iopsd) (vlocal(i),i=2,nr)
   vlocal(1) = vlocal(2)
 
+! the signs of j = l-1/2 are those of j = l+1/2
+
   if(irel == 'rel') then
-
-    read(iopsd) npot(1)
+    read(iopsd) nrec(1)
     do i = 1,npot(1)
-      read(iopsd) inorm(lpot(i,1),1), anorm
-      inorm(lpot(i,1),-1) = inorm(lpot(i,1),1)
+      do k = 1,nprkb(lpot(i,1),1)
+        read(iopsd) inorm(lpot(i,1),1,k), anorm
+        inorm(lpot(i,1),-1,k) = inorm(lpot(i,1),1,k)
+      enddo
     enddo
-
   else
-
-    read(iopsd) npot(0)
+    read(iopsd) nrec(0)
     do i = 1,npot(0)
-      read(iopsd) inorm(lpot(i,0),0)   !, anorm
+      do k = 1,nprkb(lpot(i,0),0)
+        read(iopsd) inorm(lpot(i,0),0,k)   !, anorm
+      enddo
     enddo
-
   endif
 
   close(unit = iopsd)

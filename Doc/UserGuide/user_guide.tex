@@ -140,6 +140,11 @@ Troullier, Martins, Phys. Rev. B 43, 1993 (1991)
 
 Reis, Pacheco, Martins, Phys. Rev. B 68, 155111 (2003)
 
+\item Two Kleinman-Bylander projectors per angular momentum:
+
+D. Vanderbilt, Phys. Rev. B 41, 7892 (1990).
+D. R. Hamann, Phys. Rev. B 88, 085117 (2013)
+
 \item Partial core corrections:
 
 Louie, Froyen, Cohen, Phys. Rev. B 26, 1738 (1982)
@@ -1040,6 +1045,7 @@ both the major and minor components, the definition used for the core states
 by Doumont, Tran and Blaha\footnote{J.\ Doumont, F.\ Tran and P.\ Blaha, Phys.\ Rev.\ B 105, 195138 (2022)}.
 
 
+
 \subsubsection{Applying the Kleinman-Bylander transformation}
 \label{sec:run-KB}
 
@@ -1198,6 +1204,37 @@ and \texttt{inorm} is the sign of the numerator of the ratio above.
 A ghost state is reported if \texttt{inorm} is $-1$ and the reference eigenvalue lies above
 the 0-node eigenvalue, or if \texttt{inorm} is $1$ and it lies above the 1-node eigenvalue
 (Gonze, K\"ackell and Scheffler).  In that case a warning will be displayed.
+
+\subsubsection{Two projectors.}
+\label{sec:two-projectors}
+A channel with two valence orbitals of the same angular momentum (multiple reference scheme)
+has two Kleinman-Bylander projectors, one for each reference orbital, following
+Hamann\footnote{D.~R.~Hamann, Phys.\ Rev.\ B 88, 085117 (2013).}.
+With $\chi_i = \delta V_l\, u_i$ and $B_{ij} = \int u_i\, \delta V_l\, u_j\, dr$
+for the two reference functions $u_1$, $u_2$, the operator
+$\sum_{ij} |\chi_i\rangle (B^{-1})_{ij} \langle \chi_j|$ is diagonalized
+into $\sum_k |\beta_k\rangle\, b_k^{-1} \langle \beta_k|$, and the two projectors
+reproduce the semi-local pseudopotential at both reference energies.
+The output shows the eigenvalues $b_k$ (the larger $|b_k|$ first, in units where the $\chi_i$
+are normalized) and the radius beyond which $\delta V_l$ is roundoff,
+\begin{verbatim}
+   two projectors for l=   2 j=   3/2 b =      -0.0917     -0.0017  (r <   2.277)
+\end{verbatim}
+The Gonze test applies to one projector, so for such a channel the lowest
+levels of the semi-local and Kleinman-Bylander hamiltonians in a box of radius 10~bohr are compared,
+\begin{verbatim}
+  2    3/2  two projectors, levels in a box of  10.0 bohr (Ry):
+        semi-local    -1.951548    0.127600    0.505384    1.134953
+        KB            -1.951548    0.127600    0.505414    1.135300
+\end{verbatim}
+and a ghost state is reported if, at the midpoint between two consecutive semi-local levels,
+the number of Kleinman-Bylander levels below differs from the number of semi-local levels below
+(the levels are counted exactly, with a Sturm sequence).
+The projectors of the channel are written one after the other in all the output files,
+with the angular momentum listed twice in \textit{Xy}\texttt{\_POTKB\_F.DAT}
+(read by \textsc{cpw2000} since December 2026).
+The atomic tests and the plots of the logarithmic derivatives use both projectors,
+the other plots of the Kleinman-Bylander projectors show only the first.
 
 The final part of the output gives the information about the
 confined atomic orbitals,
@@ -1824,6 +1861,10 @@ and a valence state), the pseudopotential of that channel is constructed with th
 multiple reference pseudopotential (MRPP) scheme\footnote{C.~L.~Reis, J.~M.~Pacheco and
 J.~L.~Martins, Phys.\ Rev.\ B 68, 155111 (2003),\newline
 https://doi.org/10.1103/PhysRevB.68.155111.}.
+The second orbital is usually empty, and it may then have a fixed energy (third number of its
+line), for example a positive energy if it is not bound.
+\texttt{kb\_conv.exe} builds two Kleinman-Bylander projectors for that channel
+(see Section~\ref{sec:two-projectors}).
 
 \item The last line (before the blank line) specifies, as in \textsc{SIESTA}
 and the old versions of the code:

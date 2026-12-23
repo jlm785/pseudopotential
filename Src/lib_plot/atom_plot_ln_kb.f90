@@ -2,14 +2,14 @@
 !>  for the Kleinman-Bylander type of pseudopotential
 !>
 !>  \author       Norm Troullier, Manuel Maria Alemany, Jose Luis Martins
-!>  \version      6.1.0
-!>  \date         1980s and 1990s, 21 August 2021. 25 October 2026.
+!>  \version      6.2.1
+!>  \date         1980s and 1990s, 21 August 2021. 22 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
        nr, r, drdi, d2rodr,                                              &
        nsc, lo, iso,                                                     &
-       lmax_v, vkbproj, vionic, vhxc, vlocal, inorm,                     &
+       lmax_v, nprkb, vkbproj, vionic, vhxc, vlocal, inorm,              &
        iowrite, mxdnr, mxdl, mxdsc, mxdpts)
 
 
@@ -19,6 +19,7 @@ subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
 ! lsafe checks all points except near nodes of rpsi. 25 October 2026. claude
 ! no projector for l > lmax_v (pseudopotential lmax), ehist(numev). 25 October 2026. claude
 ! clamping also harmless deep in the forbidden region (f channels). 25 October 2026. claude
+! up to two projectors per channel. 22 December 2026. claude
 
 
 
@@ -55,9 +56,10 @@ subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
 
   real(REAL64), intent(in)          ::  vhxc(mxdnr,-1:1)                 !<  screening potential in Rydberg
 
-  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1)       !<  KB projector
+  integer, intent(in)               ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
+  real(REAL64), intent(in)          ::  vkbproj(mxdnr,0:mxdl,-1:1,2)     !<  KB projector
   real(REAL64), intent(in)          ::  vlocal(mxdnr)                    !<  local potential
-  integer, intent(in)               ::  inorm(0:mxdl,-1:1)               !<  normalizatio
+  integer, intent(in)               ::  inorm(0:mxdl,-1:1,2)             !<  normalizatio
 
 ! output
 
@@ -67,7 +69,9 @@ subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
 
   integer        ::  iflag
 
-  real(REAL64)   ::  prowav
+  real(REAL64)   ::  prowav, prowav2
+  real(REAL64)   ::  vkbr                                                !  KB term times rpsi
+  logical        ::  ltwo                                                !  channel with two projectors
   logical        ::  lclamp                                              !  potential was clamped at this point
   logical        ::  lnode                                               !  point is next to a node of rpsi
 
@@ -87,6 +91,7 @@ subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
   real(REAL64), allocatable         ::  vs(:)                            !  work array (local potential)
   real(REAL64), allocatable         ::  vref(:)                          !  work array (semi-local potential)
   real(REAL64), allocatable         ::  ag(:), agp(:)                    !  work array (projections)
+  real(REAL64), allocatable         ::  ag2(:)                           !  work array (projections, second projector)
 
   real(REAL64), allocatable         ::  rpsi(:), drpsidr(:)              !  wave-functions and derivatives
   real(REAL64), allocatable         ::  rpsinew(:)                       !  new wave-functions
@@ -117,6 +122,7 @@ subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
   allocate(rpsinew(mxdnr))
 
   allocate(ag(mxdnr), agp(mxdnr))
+  allocate(ag2(mxdnr))
 
   do i = 1,nsc
     do numev = 1,mxdpts
@@ -136,11 +142,15 @@ subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
 
 !   for l > lmax_v there is no projector, only the local potential
 
-    if(l <= lmax_v .and. inorm(lvio,iso(i)) /= 0) then
+    if(l <= lmax_v .and. inorm(lvio,iso(i),1) /= 0) then
+
+      ltwo = nprkb(lvio,iso(i)) == 2
 
       ag(1) = ZERO
+      ag2(1) = ZERO
       do j = 2,npoint
-        ag(j) = vkbproj(j,lvio,iso(i))*drdi(j)*r(j)
+        ag(j) = vkbproj(j,lvio,iso(i),1)*drdi(j)*r(j)
+        ag2(j) = vkbproj(j,lvio,iso(i),2)*drdi(j)*r(j)
       enddo
 
       ltry = .FALSE.
@@ -175,8 +185,20 @@ subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
           enddo
           prowav = 2*prowav/(45*ONE)
 
+          prowav2 = ZERO
+          if(ltwo) then
+            do j = 1,npoint-4,4
+              prowav2 = prowav2 +  7*(ag2(j  )*rpsi(j  )+ag2(j+4)*rpsi(j+4))   &
+                                + 32*(ag2(j+1)*rpsi(j+1)+ag2(j+3)*rpsi(j+3))   &
+                                + 12* ag2(j+2)*rpsi(j+2)
+            enddo
+            prowav2 = 2*prowav2/(45*ONE)
+          endif
+
           do j = 2,npoint
-            agp(j) = inorm(lvio,iso(i))*prowav*vkbproj(j,lvio,iso(i))*r(j)/rpsi(j)
+            vkbr = inorm(lvio,iso(i),1)*prowav*vkbproj(j,lvio,iso(i),1)
+            if(ltwo) vkbr = vkbr + inorm(lvio,iso(i),2)*prowav2*vkbproj(j,lvio,iso(i),2)
+            agp(j) = vkbr*r(j)/rpsi(j)
           enddo
 !         tries to avoid instabilities.  agp diverges at nodes of rpsi,
 !         clamping next to a node is harmless, or near the origin where vref
@@ -282,6 +304,7 @@ subroutine atom_plot_ln_kb(npoint, numtotal, ehist, dlogx,               &
   deallocate(rpsinew)
 
   deallocate(ag, agp)
+  deallocate(ag2)
 
   return
 
