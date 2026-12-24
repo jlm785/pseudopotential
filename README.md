@@ -50,6 +50,11 @@ The code is self-contained, it only needs a Fortran compiler.  `gnuplot` is used
 - `Validation/run.sh` runs `atom_all` for all the elements of `Validation/list_elements` and collects the test results in `ptb.out`.
 - `Tools/`: python scripts to plot the results with matplotlib (`atom_plot_mpl.py`, `plot_basis.py`) and to check the PSML and psp8 files (`check_psml.py`, `check_psp8.py`).
 
+## What's new since 6.2.1
+
+- Multiple reference pseudopotentials (MRPP, two valence orbitals with the same angular momentum, for example the 3s and 4s orbitals of Ti): the channel has two Kleinman-Bylander projectors, and the energy of an empty orbital can be fixed (useful if it is not bound).  The valence orbital of the channel is in the basis sets (the semicore orbital is single-zeta) and, if it is occupied or bound, in the UPF and PSML files.
+
+
 ## What's new in 6.2.1 (since 6.2.0)
 
 - Tested pseudopotentials for silicon and germanium (`HARD` and `SOFT`); each tested pseudopotential says whether it is relativistic.
