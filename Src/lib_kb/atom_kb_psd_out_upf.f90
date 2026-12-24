@@ -1,15 +1,18 @@
 !>  writes the KB pseudopotential in the Quantum Espresso UPF format
 !>  A channel with two projectors has two betas with the same l (and j).
+!>  The second orbital of a channel with two orbitals (MRPP) has its
+!>  own wave-function if it is occupied or bound (nwfout = 2).
 !>
 !>  \author       J.L.Martins
 !>  \version      6.2.1
-!>  \date         October 2018. 22 December 2026.
+!>  \date         October 2018. 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_upf(iotape, fname,                            &
       nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,     &
       nr, r,  zion, vlocal, cdc, cdv,                                    &
       llocal, lmax_pot, nprkb, vkbproj, inorm, lmax_psi, rpsi,           &
+      nwfout, nqref, zoref, rpsi2,                                       &
       mxdl, mxdnr)
 
 ! Adapted by JLMartins October 2018
@@ -18,6 +21,20 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 ! Valid now for pseudopotentials wit spin-orbit. 16 November 2024.
 ! Renamed atom_kb_psd_out_interp. 31 January 2026. JLM
 ! two projectors per channel. 22 December 2026. claude
+! second wave-function of channels with two orbitals, valence configuration. 23 December 2026. claude
+! UPF grid of QE ld1.x, xmin = -7, dx = 1/80, rmax = 100, xmin with the QE sign. 23 December 2026. claude
+! functional names PZ, PBE, SLA  PW   NOGX NOGC read by ABINIT. 23 December 2026. claude
+
+! The UPF grid is r(i) = exp(xmin + (i-1) dx) / Z, with the convention and the
+! default values of the QE generator ld1.x.  The old grid (dx = 1/40, rmax = 61,
+! xmin written as +4) cost 0.8 mHa per cell in QE for hard semicore Ti.
+! QE accepts at most 3500 points (1311 for Z = 118).  rmax is reduced
+! if the grid of the atom is shorter.
+
+! The functional is written with the names that QE (XClib/qe_dft_list) and
+! ABINIT (m_pspheads, upfdft_to_ixc, the list of ONCVPSP) both accept.  ABINIT
+! does not recognize ' SLA  PZ   NOGX NOGC' and ' SLA  PW   PBX PBC',
+! and has no short name for PW (QE has 'PW').
 
   implicit none
 
@@ -59,6 +76,10 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
   integer, intent(in)               ::  lmax_psi                         !<  maximum angular momentum in wave-functions
   real(REAL64), intent(in)          ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  wavefunctions (r(i),l,2j-2l).
+  integer, intent(in)               ::  nwfout(0:mxdl)                   !<  number of pseudo-wave-functions of l in the file (1 or 2)
+  integer, intent(in)               ::  nqref(0:mxdl,-1:1,2)             !<  principal quantum numbers of the orbitals of channel (l,2j-2l)
+  real(REAL64), intent(in)          ::  zoref(0:mxdl,-1:1,2)             !<  occupations of the orbitals of channel (l,2j-2l)
+  real(REAL64), intent(in)          ::  rpsi2(mxdnr,0:mxdl,-1:1)         !<  second wavefunctions of channels with two orbitals (r(i),l,2j-2l).
 
 ! local variables
 
@@ -85,6 +106,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
   real(REAL64), allocatable        ::  vnlupf(:,:,:,:)                   !  kb-projectors (multiplied by r) for UPF
   real(REAL64), allocatable        ::  dij(:,:)                          !  d_ij = inorm(i)*delta_ij
   real(REAL64), allocatable        ::  chi(:,:,:)                        !  wavefunctions (r(i),l,2j-2l) for UPF (r*psi)
+  real(REAL64), allocatable        ::  chi2(:,:,:)                       !  second wavefunctions (r(i),l,2j-2l) for UPF (r*psi)
   real(REAL64), allocatable        ::  cdcupf(:)                         !  charge density of core.
   real(REAL64), allocatable        ::  cdvupf(:)                         !  4*pi*r**2 charge density of valence.
 
@@ -94,6 +116,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
   integer, allocatable             ::  l_chi(:)                          !  angular momentum for wave-function i
   integer, allocatable             ::  is_chi(:)                         !  2(j-l) for wave-function i
+  integer, allocatable             ::  k_chi(:)                          !  order of wave-function i in its channel
 
   integer, allocatable             ::  n_conf(:)                         !  principal quantum number
   logical, allocatable             ::  l_skip(:)                         !  skip as information is missing
@@ -107,7 +130,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
 ! counters
 
-  integer       ::   i, j, l, np, is
+  integer       ::   i, j, l, np, is, kp
 
 
   if(iotape == 0) return
@@ -119,14 +142,11 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
   call atom_p_tbl_charge(nameat,iz)
 
-  xmin = 4*UM
-  a = exp(-xmin)/(iz*UM)
-!  a = exp(-8*UM)/(iz*UM)
-  b = UM/(40.0*UM)
-!  b = UM/(80.0*UM)
-  rmax = 61*UM
-!  rmax = 120*UM
-  nrupf = 1 + nint(log(rmax/a + UM)/b)
+  xmin = -7*UM
+  a = exp(xmin)/(iz*UM)
+  b = UM/(80*UM)
+  rmax = min(100*UM, r(nr))
+  nrupf = 1 + int(log(rmax/a)/b)
 
   allocate(rupf(nrupf),rabupf(nrupf))
 
@@ -141,12 +161,13 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
   allocate(vlocupf(nrupf))
   allocate(vnlupf(nrupf,0:mxdl,-1:1,2))
   allocate(chi(nrupf,0:mxdl,-1:1))
+  allocate(chi2(nrupf,0:mxdl,-1:1))
   allocate(cdcupf(nrupf))
   allocate(cdvupf(nrupf))
 
   call atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,                   &
-      vlocal, lmax_pot, vkbproj, lmax_psi, rpsi, cdv, cdc,               &
-      vlocupf, vnlupf, chi, cdvupf, cdcupf,                              &
+      vlocal, lmax_pot, vkbproj, lmax_psi, rpsi, rpsi2, cdv, cdc,        &
+      vlocupf, vnlupf, chi, chi2, cdvupf, cdcupf,                        &
       mxdl, mxdnr)
 
 ! gets the configuration as UPF needs
@@ -160,13 +181,14 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
   allocate(is_vnl(2*(2*lmax_pot+1)))
   allocate(k_vnl(2*(2*lmax_pot+1)))
 
-  allocate(l_chi(2*lmax_pot+1))
-  allocate(is_chi(2*lmax_pot+1))
+  allocate(l_chi(2*(2*lmax_pot+1)))
+  allocate(is_chi(2*(2*lmax_pot+1)))
+  allocate(k_chi(2*(2*lmax_pot+1)))
 
   call atom_kb_psd_out_upf_config(lmax_pot, psdtitle, lso,               &
-      llocal, nprkb, inorm,                                              &
+      llocal, nprkb, inorm, nwfout,                                      &
       n_conf, l_skip, o_conf, r_core,                                    &
-      nproj, l_vnl, is_vnl, k_vnl, nchi, l_chi, is_chi,                  &
+      nproj, l_vnl, is_vnl, k_vnl, nchi, l_chi, is_chi, k_chi,           &
       mxdl)
 
 
@@ -242,6 +264,10 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
           if(.not. l_skip(l)) then
             write(iotape,'(4x,i1,a1,5x,f10.4,5x,f10.4)') n_conf(l),IL(l),  &
                  o_conf(l,1)+o_conf(l,2),r_core(l)
+            if(nwfout(l) == 2) then
+              write(iotape,'(4x,i1,a1,5x,f10.4,5x,f10.4)') nqref(l,0,2), &
+                   IL(l), zoref(l,0,2), r_core(l)
+            endif
           endif
         enddo
         write(iotape,'("    UPF generation configuration: not available")')
@@ -287,11 +313,11 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
           write(iotape,'("  core_correction=''T''")')
         endif
         if(icorr == 'pb') then
-          write(iotape,'("  functional='' SLA  PW   PBX PBC''")')
+          write(iotape,'("  functional=''PBE''")')
         elseif (icorr == 'ca') then
-          write(iotape,'("  functional='' SLA  PZ   NOGX NOGC''")')
+          write(iotape,'("  functional=''PZ''")')
         elseif (icorr == 'pw') then
-          write(iotape,'("  functional='' SLA  PW   NOGX NOGC''")')
+          write(iotape,'("  functional=''SLA  PW   NOGX NOGC''")')
         else
           write(6,*) '  Unrecognized correlation'
           stop
@@ -384,16 +410,25 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
         do np = 1,nchi
           l = l_chi(np)
           is = is_chi(np)
+          kp = k_chi(np)
           write(iotape,'(a9,i1)') "<PP_CHI.",np
 
             write(iotape,'("  index=''",i1,"''")') np
-            write(iotape,'("  label=''",i1,a1,"''")') n_conf(l), IL(l)
+            if(kp == 1) then
+              write(iotape,'("  label=''",i1,a1,"''")') n_conf(l), IL(l)
+            else
+              write(iotape,'("  label=''",i1,a1,"''")') nqref(l,0,2), IL(l)
+            endif
             write(iotape,'("  l=''",i1,"''")') l
-            occup = o_conf(l,1)+o_conf(l,2)
-            if(is == 1) then
-              occup = occup*(l+1) / (UM*(2*l+1))
-            elseif(is == -1) then
-              occup = occup*l / (UM*(2*l+1))
+            if(kp == 1) then
+              occup = o_conf(l,1)+o_conf(l,2)
+              if(is == 1) then
+                occup = occup*(l+1) / (UM*(2*l+1))
+              elseif(is == -1) then
+                occup = occup*l / (UM*(2*l+1))
+              endif
+            else
+              occup = zoref(l,is,2)
             endif
             write(iotape,'("  occupation=''",e22.15,"''")') occup
             write(iotape,'("  pseudo_energy=''",e22.15,"''")') ZERO
@@ -401,7 +436,11 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
             write(iotape,'("  ultrasoft_cutoff_radius=''",e22.15,"''")') ZERO
             write(iotape,'(a1)') ">"
 
-              write(iotape,'(4(1x,e24.15,1x))') chi(:,l,is)
+              if(kp == 1) then
+                write(iotape,'(4(1x,e24.15,1x))') chi(:,l,is)
+              else
+                write(iotape,'(4(1x,e24.15,1x))') chi2(:,l,is)
+              endif
 
           write(iotape,'(a9,i1,a1)') "</PP_CHI.",np,">"
         enddo
@@ -455,7 +494,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
   deallocate(vlocupf)
   deallocate(vnlupf)
   deallocate(dij)
-  deallocate(chi)
+  deallocate(chi, chi2)
   deallocate(cdcupf)
   deallocate(cdvupf)
 
@@ -464,6 +503,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
   deallocate(k_vnl)
   deallocate(l_chi)
   deallocate(is_chi)
+  deallocate(k_chi)
 
   deallocate(n_conf)
   deallocate(l_skip)

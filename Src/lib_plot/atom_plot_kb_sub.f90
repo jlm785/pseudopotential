@@ -3,7 +3,7 @@
 !>
 !>  \author       Peter Schuster, Manuel Maria Alemany, Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         April 1993, January 2000, 4 September 2021, 29 November 2026.
+!>  \date         April 1993, January 2000, 4 September 2021, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_kb_sub(iowrite, ioplot, fname, iost, iocomm, iotmp, lint)
@@ -15,6 +15,7 @@ subroutine atom_plot_kb_sub(iowrite, ioplot, fname, iost, iocomm, iotmp, lint)
 ! xmaxwb, x range of the wave-function and basis plots. 7 November 2026. claude+JLM
 ! Fourier transform and truncation error of the partial core kinetic energy density. 16 November 2026. claude+JLM
 ! legends of the basis-functions with set and zeta (atom_plot_kb_bas_legend). 29 November 2026. claude+JLM
+! nodes of the basis-functions for the legends (semicore orbitals). 23 December 2026. claude
 
   implicit none
 
@@ -62,6 +63,7 @@ subroutine atom_plot_kb_sub(iowrite, ioplot, fname, iost, iocomm, iotmp, lint)
   integer, allocatable              ::  isetb(:)                         !  basis set of the basis-function (0 if unknown)
   integer, allocatable              ::  izetab(:)                        !  index of the basis-function for its l in the set
   character(len=3), allocatable     ::  kindb(:)                         !  psi (confined), phi (energy derivative), pol (polarization)
+  integer, allocatable              ::  nodesb(:)                        !  number of nodes of the basis-function (-1 if unknown)
   character(len=20), allocatable    ::  legendb(:)                       !  legend of basis-functions (set, zeta)
 
   integer                           ::  ip                               !  number of projectors
@@ -133,7 +135,7 @@ subroutine atom_plot_kb_sub(iowrite, ioplot, fname, iost, iocomm, iotmp, lint)
   allocate(labelb(numb),numbb(numb))
   allocate(bx(nmax,numb),by(nmax,numb))
   allocate(lo_b(numb))
-  allocate(isetb(numb),izetab(numb),kindb(numb),legendb(numb))
+  allocate(isetb(numb),izetab(numb),kindb(numb),nodesb(numb),legendb(numb))
 
   if(nump /= 0) then
     allocate(labelp(nump),numbp(nump))
@@ -170,7 +172,7 @@ subroutine atom_plot_kb_sub(iowrite, ioplot, fname, iost, iocomm, iotmp, lint)
      nmax, numw, numb, nump, nftp,                                       &
      iw, labelw, numbw, lo_w, wx, wy,                                    &
      ib, labelb, numbb, lo_b, bx, by,                                    &
-     isetb, izetab, kindb,                                               &
+     isetb, izetab, kindb, nodesb,                                       &
      ip, labelp, numbp, lo_p, px, py,                                    &
      iq, labelq, numbq, lo_q, qx, qy,                                    &
      labelek, numbek, qek, ek,                                           &
@@ -181,7 +183,7 @@ subroutine atom_plot_kb_sub(iowrite, ioplot, fname, iost, iocomm, iotmp, lint)
   close(ioplot)
 
   call atom_plot_kb_bas_legend(ib, labelb, lo_b, isetb, izetab, kindb,   &
-     legendb, numb)
+     nodesb, legendb, numb)
 
   iwsave = iw
   ibsave = ib
@@ -240,7 +242,7 @@ subroutine atom_plot_kb_sub(iowrite, ioplot, fname, iost, iocomm, iotmp, lint)
   deallocate(labelb,numbb)
   deallocate(bx,by)
   deallocate(lo_b)
-  deallocate(isetb,izetab,kindb,legendb)
+  deallocate(isetb,izetab,kindb,nodesb,legendb)
 
   deallocate(labelp,numbp)
   deallocate(px,py)

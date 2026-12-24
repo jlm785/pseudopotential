@@ -3,16 +3,17 @@
 !>
 !>
 !>  \author       claude+J.L.Martins
-!>  \version      6.1.0
-!>  \date         3 November 2026, 5 November 2026.
+!>  \version      6.2.1
+!>  \date         3 November 2026, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
-         r_siesta, lmax_bas, n_bas, r_bas, nz_bas,                       &
+         nwf, r_siesta, lmax_bas, n_bas, r_bas, nz_bas,                  &
          iowrite, mxdl, mxdset)
 
 ! written 3 November 2026 from the rules in atom_kb_basis_cutoff. claude+JLM
 ! one perturbative polarization function (SIESTA) for SZP and DZP. 5 November 2026. claude+JLM
+! channels with two orbitals (MRPP), nwf, r_siesta(l,k). 23 December 2026. claude
 
 
 ! Angular momenta:  atomic orbitals for l = 0,...,la with
@@ -30,8 +31,14 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 ! SZ: one function for each l.  DZ: the second function is the relaxed
 ! energy derivative of the first (r_bas = 0).
 ! P: one polarization function (SZP and DZP), the perturbative
-! polarization of the first function of la (nz_bas = -1), as in SIESTA,
-! with its cutoff.
+! polarization of the first function of la with most nodes (nz_bas = -1),
+! as in SIESTA, with its cutoff.
+!
+! A channel with two orbitals (MRPP, semicore and valence) has first
+! one confined semicore orbital (no node, SZ), then the functions of
+! the valence orbital (one node, nz_bas = 1, SZ or DZ), with the cutoff
+! from r_siesta of each orbital.  The polarization function is then
+! that of the valence orbital.
 !
 ! The constants were chosen comparing the atomic orbital (DZP) and
 ! plane-wave total energies with cpw for the elemental solids of
@@ -53,7 +60,8 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 
   integer, intent(in)               ::  lmax_pot                         !<  maximum angular momentum for potential
   integer, intent(in)               ::  l_occ                            !<  highest angular momentum of a bound occupied orbital
-  real(REAL64), intent(in)          ::  r_siesta(0:mxdl)                 !<  cutoff using the SIESTA recipe
+  integer, intent(in)               ::  nwf(0:mxdl)                      !<  number of orbitals of the channel l (2 for MRPP)
+  real(REAL64), intent(in)          ::  r_siesta(0:mxdl,2)               !<  cutoff using the SIESTA recipe, orbital k of the channel l
 
 ! output
 
@@ -66,7 +74,7 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 
   integer                           ::  la                               !  highest l of the atomic (not polarization) orbitals
   integer                           ::  nzeta                            !  1 (SZ) or 2 (DZ)
-  real(REAL64)                      ::  rc_l(0:mxdl)                     !  cutoff of the atomic orbitals
+  real(REAL64)                      ::  rc_l(0:mxdl,2)                   !  cutoff of the atomic orbitals, orbital k of the channel l
   character(len=3)                  ::  ch_temp
 
 ! constants
@@ -81,7 +89,7 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 
 ! counters
 
-  integer                           ::  i, l
+  integer                           ::  i, k, l
 
 
   la = max(l_occ, lmax_pot-1, 0)
@@ -94,12 +102,15 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 
   endif
 
+  rc_l = ZERO
   do l = 0,la
-    if(l == 0) then
-      rc_l(l) = min( max( FAC_S*r_siesta(l), RMIN ), RMAX )
-    else
-      rc_l(l) = min( max( FAC_L*r_siesta(l), RMIN ), RMAX )
-    endif
+    do k = 1,nwf(l)
+      if(l == 0) then
+        rc_l(l,k) = min( max( FAC_S*r_siesta(l,k), RMIN ), RMAX )
+      else
+        rc_l(l,k) = min( max( FAC_L*r_siesta(l,k), RMIN ), RMAX )
+      endif
+    enddo
   enddo
 
   do i = 1,n_bsets
@@ -116,15 +127,22 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 
     lmax_bas(i) = la
     do l = 0,la
-      n_bas(l,i) = nzeta
-      r_bas(1,l,i) = rc_l(l)
+      if(nwf(l) == 2) then
+        n_bas(l,i) = 1 + nzeta
+        r_bas(1,l,i) = rc_l(l,1)
+        r_bas(2,l,i) = rc_l(l,2)
+        nz_bas(2,l,i) = 1
+      else
+        n_bas(l,i) = nzeta
+        r_bas(1,l,i) = rc_l(l,1)
+      endif
     enddo
 
     if(ch_temp(3:3) == 'P') then
       if(la+1 <= LPOLMAX .and. la+1 <= mxdl) then
         lmax_bas(i) = la+1
         n_bas(la+1,i) = 1
-        r_bas(1,la+1,i) = rc_l(la)
+        r_bas(1,la+1,i) = rc_l(la,nwf(la))
         nz_bas(1,la+1,i) = -1
       else
         write(iowrite,'(/,"   No polarization orbitals (l = ",i2,          &
@@ -139,10 +157,14 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
   write(iowrite,'(/,"   Basis cutoff radii (bohr)",/)')
   write(iowrite,'("    l    r_siesta      r_c")')
   do l = 0,la
-    write(iowrite,'(i5,2f11.4)') l, r_siesta(l), rc_l(l)
+    write(iowrite,'(i5,2f11.4)') l, r_siesta(l,1), rc_l(l,1)
+    if(nwf(l) == 2) then
+      write(iowrite,'(i5,2f11.4,a,i2)') l, r_siesta(l,2), rc_l(l,2),     &
+          '   second (valence) orbital of l = ', l
+    endif
   enddo
   if(la+1 <= LPOLMAX) then
-    write(iowrite,'(i5,11x,f11.4,"   perturbative polarization of l = ",i2)') la+1, rc_l(la), la
+    write(iowrite,'(i5,11x,f11.4,"   perturbative polarization of l = ",i2)') la+1, rc_l(la,nwf(la)), la
   endif
 
   return

@@ -1,16 +1,23 @@
-!>  Calculates the pseudo-wavefunctions
+!>  Calculates the pseudo-wavefunctions, the lowest eigenstate of each
+!>  channel and, for a channel with two orbitals (MRPP), the next one.
 !>
 !>  \author       N. Troullier, J.L.Martins
-!>  \version      6.0.4
-!>  \date         November 1990, May 2012, July 2015, 13 October 2021.
+!>  \version      6.2.1
+!>  \date         November 1990, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_wvfct(npot, lo, irel, nr, r, drdi, d2rodr,            &
-        vionic, vscreen, ev, rpsi,                                       &
+        vionic, vscreen, nref, ev, rpsi, ev2, rpsi2,                     &
         iowrite, mxdl, mxdnr)
 
 ! mxdl, iowrite, 20 September 2021. JLM
 ! atom_atm_trieig.  13 October 2021. JLM
+! second eigenstate of channels with two orbitals, nref, ev2, rpsi2. 23 December 2026. claude
+
+! The second eigenstate (one node) is used by the second projector of
+! the channel if its energy is not fixed, by the atomic basis and by
+! the output files.  If it is not bound it is a state of the box r(nr)
+! (ev2 >= 0, as for the first eigenstate).
 
 
   implicit none
@@ -34,11 +41,14 @@ subroutine atom_kb_wvfct(npot, lo, irel, nr, r, drdi, d2rodr,            &
   real(REAL64), intent(in)          ::  d2rodr(mxdnr)                    !<  (d^2 r(i) / d i^2) / (d r / d i)
   real(REAL64), intent(in)          ::  vionic(mxdnr,0:mxdl,-1:1)        !<  r*pseudopotential, -1: j=l-1/2;  0: average;  1:  j=l+1/2
   real(REAL64), intent(in)          ::  vscreen(mxdnr)                   !<  screening potential
+  integer, intent(in)               ::  nref(0:mxdl,-1:1)                !<  number of orbitals of the channel in psd.pot (2 for MRPP), 0 or 1 otherwise
 
 ! output
 
   real(REAL64), intent(out)         ::  ev(0:mxdl,-1:1)                  !<  eigenvalues (l,2j-2l)
   real(REAL64), intent(out)         ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  r*wavefunctions (r(i),l,2j-2l).
+  real(REAL64), intent(out)         ::  ev2(0:mxdl,-1:1)                 !<  second eigenvalue of channels with two orbitals, 0 otherwise
+  real(REAL64), intent(out)         ::  rpsi2(mxdnr,0:mxdl,-1:1)         !<  second r*wavefunction of channels with two orbitals, 0 otherwise
 
 ! allocatable local variables
 
@@ -53,7 +63,8 @@ subroutine atom_kb_wvfct(npot, lo, irel, nr, r, drdi, d2rodr,            &
   real(REAL64)             ::  c1, c2
   integer                  ::  l, lp, llp, jmax, iflag
 
-  real(REAL64)             ::  e(1)                                      !  only one eigenvalue needed
+  real(REAL64)             ::  e(2)                                      !  one or two eigenvalues needed
+  integer                  ::  neig                                      !  number of eigenvalues needed
 
   integer                  ::  nrm
 
@@ -68,9 +79,12 @@ subroutine atom_kb_wvfct(npot, lo, irel, nr, r, drdi, d2rodr,            &
 
 
   allocate(y(mxdnr),yp(mxdnr))
-  allocate(z(mxdnr,1))
+  allocate(z(mxdnr,2))
   allocate(v(mxdnr))
   allocate(drpsidr(mxdnr))
+
+  ev2 = ZERO
+  rpsi2 = ZERO
 
 
 !  up potentials
@@ -115,12 +129,36 @@ subroutine atom_kb_wvfct(npot, lo, irel, nr, r, drdi, d2rodr,            &
 
       nrm = nr-1
 
-      call atom_atm_trieig(nrm, y, yp, 1, e, z, iowrite, mxdnr)
+      neig = 1
+      if(nref(l,j) == 2) neig = 2
+
+      call atom_atm_trieig(nrm, y, yp, neig, e, z, iowrite, mxdnr)
 
       ev(l,j) =  e(1)
       call atom_atm_difnrl(nr, r, drdi, d2rodr, v, rpsi(:,l,j), drpsidr,      &
           l+1, l, ev(l,j), iflag, TOL,                                        &
           iowrite, mxdnr)
+
+!     second eigenstate (one node)
+
+      if(neig == 2) then
+        ev2(l,j) =  e(2)
+        call atom_atm_difnrl(nr, r, drdi, d2rodr, v, rpsi2(:,l,j),       &
+            drpsidr, l+2, l, ev2(l,j), iflag, TOL,                       &
+            iowrite, mxdnr)
+
+        if(iflag /= 0) then
+          write(6,*)
+          write(6,'("   WARNING in atom_kb_wvfct: second ",              &
+             &  "eigenstate, iflag = ",i3)') iflag
+          write(6,'("   l, 2j-2l, energy = ",2i3,f12.6)') l, j, ev2(l,j)
+          write(6,*)
+
+          if(iflag > 4) STOP
+
+        endif
+      endif
+
     enddo
   enddo
 

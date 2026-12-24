@@ -4,7 +4,7 @@
 !>
 !>  \author       Norm Troullier, J.L.Martins
 !>  \version      6.2.1
-!>  \date         November 90, May 2012, 22 December 2026.
+!>  \date         November 90, May 2012, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
@@ -45,6 +45,12 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 ! reference energies of the projectors (atom_kb_reference), fixed energies from psd.pot. 22 December 2026. claude
 ! TOLTAU 0.05 -> 0.03 Ry. 10 December 2026. claude+JLM
 ! two projectors for channels with two orbitals (MRPP). 22 December 2026. claude
+! second orbital of MRPP channels in the basis and the UPF and psml files, ev2, rpsi2, nwfout. 23 December 2026. claude
+
+! The second orbital of a channel with two orbitals (MRPP) is written
+! in the UPF and psml files (wave-function and valence configuration)
+! if it is occupied or bound.  An empty unbound orbital (a state of the
+! box) is not written.
 
 
   implicit none
@@ -151,10 +157,15 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
   real(REAL64), allocatable         ::  ev(:,:)                          !  eigenvalues (l,2j-2l).
   real(REAL64), allocatable         ::  rpsi(:,:,:)                      !  wavefunctions (r(i),l,2j-2l).
+  real(REAL64), allocatable         ::  ev2(:,:)                         !  second eigenvalues of channels with two orbitals (l,2j-2l).
+  real(REAL64), allocatable         ::  rpsi2(:,:,:)                     !  second wavefunctions of channels with two orbitals (r(i),l,2j-2l).
+  integer, allocatable              ::  nwfout(:)                        !  number of pseudo-wave-functions of l in the UPF and psml files
 
   integer, allocatable              ::  nref(:,:)                        !  number of reference energies in psd.pot for channel (l,2j-2l), 0 if none
   real(REAL64), allocatable         ::  evref(:,:,:)                     !  reference energies in psd.pot (l,2j-2l,k)
   logical, allocatable              ::  lfix(:,:,:)                      !  the reference energy in psd.pot is fixed (not an eigenvalue)
+  integer, allocatable              ::  nqref(:,:,:)                     !  principal quantum numbers of the reference orbitals in psd.pot (l,2j-2l,k)
+  real(REAL64), allocatable         ::  zoref(:,:,:)                     !  occupations of the reference orbitals in psd.pot (l,2j-2l,k)
 
   integer, allocatable              ::  nkb(:,:)                         !  number of projectors of channel (l,2j-2l)
   real(REAL64), allocatable         ::  ev_ref(:,:,:)                    !  reference energies of the projectors (l,2j-2l,k)
@@ -274,10 +285,15 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
   allocate(ev(0:mxdl,-1:1))
   allocate(rpsi(mxdnr,0:mxdl,-1:1))
+  allocate(ev2(0:mxdl,-1:1))
+  allocate(rpsi2(mxdnr,0:mxdl,-1:1))
+  allocate(nwfout(0:mxdl))
 
   allocate(nref(0:mxdl,-1:1))
   allocate(evref(0:mxdl,-1:1,2))
   allocate(lfix(0:mxdl,-1:1,2))
+  allocate(nqref(0:mxdl,-1:1,2))
+  allocate(zoref(0:mxdl,-1:1,2))
 
   r = ZERO
   lo = 0
@@ -293,7 +309,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          npot, nr, a, b, r, zion, lo, vionic, cdc, cdv, tauc,            &
          zo, rc, rpsi(:,:,0),                                            &
-         nref, evref, lfix,                                              &
+         nref, evref, lfix, nqref, zoref,                                &
          lmax_pot, mxdnr, mxdl)
 
   write(iowrite,*)
@@ -369,21 +385,33 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
 
   call atom_kb_wvfct(npot, lo, irel, nr, r, drdi, d2rodr,                &
-         vionic, vscreen, ev, rpsi,                                      &
+         vionic, vscreen, nref, ev, rpsi, ev2, rpsi2,                    &
          iowrite, mxdl, mxdnr)
+
+! second orbital of a channel with two orbitals in the files if occupied or bound
+
+  do l = 0,mxdl
+    nwfout(l) = 1
+    if(nref(l,0) == 2) then
+      if(zoref(l,0,2) > SMALL .or. ev2(l,0) < -SMALL) nwfout(l) = 2
+    endif
+  enddo
 
   allocate(nkb(0:mxdl,-1:1))
   allocate(ev_ref(0:mxdl,-1:1,2))
   allocate(rpsi_ref(mxdnr,0:mxdl,-1:1,2))
 
   call atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,            &
-         vionic, vscreen, ev, rpsi, nref, evref, lfix,                   &
+         vionic, vscreen, ev, rpsi, ev2, rpsi2, nref, evref, lfix,       &
          nkb, ev_ref, rpsi_ref,                                          &
          iowrite, mxdl, mxdnr)
 
   write(iowrite,'(/,"   Orbital energies",//,5x,"n",5x,"l",13x,"e",/)')
   do i=1,npot(0)
     write(iowrite,'(i6,i6,4x,f14.6)') lo(i,0)+1,lo(i,0),ev(lo(i,0),0)
+    if(nref(lo(i,0),0) == 2) then
+      write(iowrite,'(i6,i6,4x,f14.6)') lo(i,0)+2,lo(i,0),ev2(lo(i,0),0)
+    endif
   enddo
 
   if(irel == 'rel') then
@@ -391,10 +419,18 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
     do i=1,npot(1)
       write(iowrite,'(i6,i6,i6,"/2",4x,f14.6)')                          &
                lo(i,1)+1,lo(i,1),2*lo(i,1)+1,ev(lo(i,1),1)
+      if(nref(lo(i,1),1) == 2) then
+        write(iowrite,'(i6,i6,i6,"/2",4x,f14.6)')                        &
+               lo(i,1)+2,lo(i,1),2*lo(i,1)+1,ev2(lo(i,1),1)
+      endif
     enddo
     do i=1,npot(-1)
       write(iowrite,'(i6,i6,i6,"/2",4x,f14.6)')                          &
                lo(i,-1)+1,lo(i,-1),2*lo(i,-1)-1,ev(lo(i,-1),-1)
+      if(nref(lo(i,-1),-1) == 2) then
+        write(iowrite,'(i6,i6,i6,"/2",4x,f14.6)')                        &
+               lo(i,-1)+2,lo(i,-1),2*lo(i,-1)-1,ev2(lo(i,-1),-1)
+      endif
     enddo
 
   endif
@@ -578,6 +614,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          nr, r,  zion, vlocal, cdc, cdv,                                 &
          llocal, lmax_pot, nkb, vkbproj, inorm, lmax_pot, rpsi,          &
+         nwfout, nqref, zoref, rpsi2,                                    &
          mxdl, mxdnr)
 
   call atom_kb_psd_out_psp8(ioupf, filepsp8,                             &
@@ -590,6 +627,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          nr, r, drdi, zion, npot, lo, vionic, rc,                        &
          vlocal, llocal, nkb, vkbproj, inorm, ev, rpsi, zo, cdc, cdv,    &
+         nwfout, nqref, zoref, ev2, rpsi2,                               &
          mxdl, mxdnr)
 
   call atom_kb_plot(ioplot, fileplot, irel, nr, r, vlocal,               &
@@ -611,8 +649,9 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 
   deallocate(ev)
   deallocate(rpsi)
+  deallocate(ev2, rpsi2, nwfout)
 
-  deallocate(nref, evref, lfix)
+  deallocate(nref, evref, lfix, nqref, zoref)
   deallocate(nkb, ev_ref, rpsi_ref)
 
   deallocate(drdi)

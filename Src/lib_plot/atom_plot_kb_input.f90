@@ -2,15 +2,15 @@
 !>  of wave-functions and potentials
 !>
 !>  \author       Peter Schuster, Manuel Maria Alemany, Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         4 September 2021, 21 October 2021. 29 November 2026.
+!>  \version      6.2.1
+!>  \date         4 September 2021, 21 October 2021. 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_kb_input (iowrite, ioplot,                          &
      nmax, numw, numb, nump, nftp,                                       &
      iw, labelw, numbw, lo_w, wx, wy,                                    &
      ib, labelb, numbb, lo_b, bx, by,                                    &
-     isetb, izetab, kindb,                                               &
+     isetb, izetab, kindb, nodesb,                                       &
      ip, labelp, numbp, lo_p, px, py,                                    &
      iq, labelq, numbq, lo_q, qx, qy,                                    &
      labelek, numbek, qek, ek,                                           &
@@ -26,6 +26,7 @@ subroutine atom_plot_kb_input (iowrite, ioplot,                          &
 ! labelv, 6 July 2022. JLM
 ! Fourier transform and truncation error of the partial core kinetic energy density. 16 November 2026. claude+JLM
 ! set, zeta and kind of the basis-functions from their marker lines. 29 November 2026. claude+JLM
+! nodes of the basis-functions from their marker lines. 23 December 2026. claude
 
 
   implicit none
@@ -63,6 +64,7 @@ subroutine atom_plot_kb_input (iowrite, ioplot,                          &
   integer, intent(out)              ::  isetb(numb)                      !<  basis set of the basis-function (0 if not in the file)
   integer, intent(out)              ::  izetab(numb)                     !<  index of the basis-function for its l in the set (0 if not in the file)
   character(len=3), intent(out)     ::  kindb(numb)                      !<  psi (confined), phi (energy derivative), pol (polarization), blank if not in the file
+  integer, intent(out)              ::  nodesb(numb)                     !<  number of nodes of the basis-function (-1 if not in the file)
 
   integer, intent(out)              ::  ip                               !<  number of projectors
   character(len=12), intent(out)    ::  labelp(nump)                     !<  label of projectors
@@ -105,9 +107,9 @@ subroutine atom_plot_kb_input (iowrite, ioplot,                          &
   character(len=9)      ::  marker
   character(len=1)      ::  c1
   character(len=200)    ::  line
-  character(len=4)      ::  key1, key2, key3                             !  keywords of the basis marker line
+  character(len=4)      ::  key1, key2, key3, key4                       !  keywords of the basis marker line
   character(len=3)      ::  kind_in
-  integer               ::  iset_in, izeta_in
+  integer               ::  iset_in, izeta_in, nodes_in
   integer               ::  ios
 
   integer     ::  ndata, number, npoints, ioerr, lp1
@@ -244,6 +246,7 @@ subroutine atom_plot_kb_input (iowrite, ioplot,                          &
          isetb(ib) = 0
          izetab(ib) = 0
          kindb(ib) = '   '
+         nodesb(ib) = -1
          backspace(ioplot)
          read(ioplot,'(a)') line
          read(line(19:),*,iostat=ios) key1, iset_in, key2, izeta_in, key3, kind_in
@@ -252,6 +255,9 @@ subroutine atom_plot_kb_input (iowrite, ioplot,                          &
              isetb(ib) = iset_in
              izetab(ib) = izeta_in
              kindb(ib) = kind_in
+             read(line(19:),*,iostat=ios) key1, iset_in, key2, izeta_in, &
+                  key3, kind_in, key4, nodes_in
+             if(ios == 0 .and. key4 == 'node') nodesb(ib) = nodes_in
            endif
          endif
 

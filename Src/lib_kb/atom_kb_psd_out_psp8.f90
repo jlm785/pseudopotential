@@ -3,7 +3,7 @@
 !>
 !>  \author       J.L.Martins+claude
 !>  \version      6.2.1
-!>  \date         29 January 2026, 22 December 2026.
+!>  \date         29 January 2026, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
@@ -16,6 +16,7 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
 ! spin-orbit, valence charge, normalized projectors. 25 October 2026. claude
 ! core charge derivatives and densities at r = 0 from symmetric points (grid_interp_even). 8 November 2026. claude+JLM
 ! two projectors per channel. 22 December 2026. claude
+! no second wave-functions to atom_kb_psd_out_interp (rpsi2 = 0). 23 December 2026. claude
 
 ! Used linout.f90 from oncvpsp-3.3.1. claude
 
@@ -129,6 +130,8 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
   real(REAL64), allocatable        ::  vlocpsp8(:)                       !  local pseudopotential (not r*vlocal) for psp8
   real(REAL64), allocatable        ::  vnlpsp8(:,:,:,:)                  !  kb-projectors (multiplied by r) for psp8
   real(REAL64), allocatable        ::  chi(:,:,:)                        !  wavefunctions (r(i),l,2j-2l) for psp8 (r*psi) (not used)
+  real(REAL64), allocatable        ::  rpsi2(:,:,:)                      !  second wavefunctions, not interpolated (zero)
+  real(REAL64), allocatable        ::  chi2(:,:,:)                       !  their interpolation (zero, not used)
   real(REAL64), allocatable        ::  cdcpsp8(:)                        !  charge density of core.
   real(REAL64), allocatable        ::  cdvpsp8(:)                        !  4*pi*r**2 charge density of valence.
 
@@ -221,6 +224,9 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
   allocate(vlocpsp8(nrpsp8))
   allocate(vnlpsp8(nrpsp8,0:mxdl,-1:1,2))
   allocate(chi(nrpsp8,0:mxdl,-1:1))
+  allocate(rpsi2(mxdnr,0:mxdl,-1:1))
+  allocate(chi2(nrpsp8,0:mxdl,-1:1))
+  rpsi2 = ZERO
   allocate(cdcpsp8(nrpsp8))
   allocate(cdvpsp8(nrpsp8))
 
@@ -239,8 +245,8 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
   enddo
 
   call atom_kb_psd_out_interp(nr, r, nrpsp8, rpsp8, lso,                 &
-      vlocal, lmax_pot, vkbproj, lmax_psi, rpsi, cdv, cdc,               &
-      vlocpsp8, vnlpsp8, chi, cdvpsp8, cdcpsp8,                          &
+      vlocal, lmax_pot, vkbproj, lmax_psi, rpsi, rpsi2, cdv, cdc,        &
+      vlocpsp8, vnlpsp8, chi, chi2, cdvpsp8, cdcpsp8,                    &
       mxdl, mxdnr)
 
 ! local potential
@@ -484,6 +490,7 @@ subroutine atom_kb_psd_out_psp8(iotape, fname,                           &
   deallocate(vlocpsp8)
   deallocate(vnlpsp8)
   deallocate(chi)
+  deallocate(rpsi2, chi2)
   deallocate(cdcpsp8)
   deallocate(cdvpsp8)
 

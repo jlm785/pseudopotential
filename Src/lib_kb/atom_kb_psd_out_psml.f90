@@ -2,22 +2,29 @@
 !>  semilocal potentials, local potential, KB projectors,
 !>  pseudo wave-functions, valence and core charges.
 !>  A channel with two projectors has two projectors with the same l (and j).
+!>  The second orbital of a channel with two orbitals (MRPP) is a shell
+!>  of the valence configuration if occupied, and has its own pseudo
+!>  wave-function if it is occupied or bound (nwfout = 2).
 !>
 !>  \author       claude+J.L.Martins
 !>  \version      6.2.1
-!>  \date         28 October 2026, 22 December 2026.
+!>  \date         28 October 2026, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_psml(iotape, fname,                           &
       nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,     &
       nr, r, drdi, zion, npot, lo, vionic, rc,                           &
       vlocal, llocal, nprkb, vkbproj, inorm, ev, rpsi, zo, cdc, cdv,     &
+      nwfout, nqref, zoref, ev2, rpsi2,                                  &
       mxdl, mxdnr)
 
 ! written from atom_kb_psd_out_psp8. 28 October 2026. claude
 ! values at r = 0 from symmetric points (grid_interp_even), trailing values
 ! below 1e-12 (was 1e-14, at the roundoff level) of the maximum not written. 8 November 2026. claude+JLM
 ! two projectors per channel. 22 December 2026. claude
+! semicore and valence orbitals of a channel (MRPP) as separate shells and pseudo
+! wave-functions, nwfout, nqref, zoref, ev2, rpsi2. 23 December 2026. claude
+! the first negligible trailing value is written. 23 December 2026. claude
 
 ! Conventions of PSML (A. Garcia et al., Comput. Phys. Commun. 227, 51 (2018)
 ! and the libPSML documentation), checked with the files of libPSML:
@@ -38,7 +45,9 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
 ! (scalar) and 2/(2l+1), -2/(2l+1) (spin-orbit), as in the psp8 file.
 ! SIESTA reads the scalar_relativistic and spin_orbit sets (or lj
 ! semilocal potentials), ABINIT the scalar_relativistic and spin_orbit
-! projectors.
+! projectors.  SIESTA (5.4.2, atom.F) also reads the lj projectors for its
+! default (off-site) spin-orbit and stops if they are absent, while
+! ABINIT (10.8.3, m_psp9) stops if they are present (it reads the psp8).
 
   implicit none
 
@@ -82,7 +91,12 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
 
   real(REAL64), intent(in)          ::  ev(0:mxdl,-1:1)                  !<  eigenvalues (l,2j-2l) (Ry)
   real(REAL64), intent(in)          ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  r*wavefunctions (r(i),l,2j-2l)
-  real(REAL64), intent(in)          ::  zo(0:mxdl)                       !<  orbital occupation (negative if absent)
+  real(REAL64), intent(in)          ::  zo(0:mxdl)                       !<  orbital occupation (negative if absent), sum of the orbitals of l
+  integer, intent(in)               ::  nwfout(0:mxdl)                   !<  number of pseudo-wave-functions of l in the file (1 or 2)
+  integer, intent(in)               ::  nqref(0:mxdl,-1:1,2)             !<  principal quantum numbers of the orbitals of channel (l,2j-2l)
+  real(REAL64), intent(in)          ::  zoref(0:mxdl,-1:1,2)             !<  occupations of the orbitals of channel (l,2j-2l), 0 if not MRPP
+  real(REAL64), intent(in)          ::  ev2(0:mxdl,-1:1)                 !<  second eigenvalues of channels with two orbitals (Ry)
+  real(REAL64), intent(in)          ::  rpsi2(mxdnr,0:mxdl,-1:1)         !<  second r*wavefunctions of channels with two orbitals
 
   real(REAL64), intent(in)          ::  cdc(mxdnr)                       !<  4*pi*r**2 charge density of core
   real(REAL64), intent(in)          ::  cdv(mxdnr)                       !<  4*pi*r**2 charge density of valence
@@ -233,6 +247,9 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
   write(iotape,'(a)') '</libxc-info>'
   write(iotape,'(a)') '</exchange-correlation>'
 
+! zo(l) is the sum of the occupations of the orbitals of l, the second
+! orbital of a channel with two orbitals is a separate shell
+
   zval = ZERO
   nshell = 0
   do l = 0,lmax
@@ -243,9 +260,13 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
   enddo
   write(iotape,'(a,a,a)') '<valence-configuration total-valence-charge="', trim(rfmt(zval)), '">'
   do l = 0,lmax
-    if(lhas(l) .and. zo(l) > ZERO) then
+    if(lhas(l) .and. zo(l) - zoref(l,0,2) > ZERO) then
       write(iotape,'(a,i0,a,a,a,a,a)') '<shell n="', nq(l), '" l="', IL(l),         &
-          '" occupation="', trim(rfmt(zo(l))), '" />'
+          '" occupation="', trim(rfmt(zo(l) - zoref(l,0,2))), '" />'
+    endif
+    if(lhas(l) .and. zoref(l,0,2) > ZERO) then
+      write(iotape,'(a,i0,a,a,a,a,a)') '<shell n="', nqref(l,0,2),       &
+          '" l="', IL(l), '" occupation="', trim(rfmt(zoref(l,0,2))), '" />'
     endif
   enddo
   write(iotape,'(a)') '</valence-configuration>'
@@ -479,20 +500,32 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
     character(len=*), intent(in)    ::  cname
     integer, intent(in)             ::  mode
 
-    integer      ::  jj, js
+    integer      ::  jj, js, kw, nn
+    real(REAL64) ::  ee
 
     cset = cname
     write(iotape,'(a)') '<pseudo-wave-functions set="'//trim(cset)//'">'
     do l = 0,lmax
       if(.not. lhas(l)) cycle
+      do kw = 1,nwfout(l)
       do jj = 1,2
         if(mode == 0 .and. jj == 2) cycle
         if(mode == 1 .and. l == 0 .and. jj == 2) cycle
         js = 0
         if(mode == 1) js = 3 - 2*jj
-        do i = 2,nr
-          f(i) = rpsi(i,l,js) / r(i)
-        enddo
+        if(kw == 1) then
+          nn = nq(l)
+          ee = ev(l,js)
+          do i = 2,nr
+            f(i) = rpsi(i,l,js) / r(i)
+          enddo
+        else
+          nn = nqref(l,0,2)
+          ee = ev2(l,js)
+          do i = 2,nr
+            f(i) = rpsi2(i,l,js) / r(i)
+          enddo
+        endif
         if(l == 0) then
           call extrap0(f)
         else
@@ -500,21 +533,27 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
         endif
         if(mode == 1) then
           xj = l + js*UM/2
-          write(iotape,'(a,i0,a,a,a,a,a,a,a)') '<pswf n="', nq(l), '" l="', IL(l),        &
-              '" j="', trim(rfmt(xj)), '" energy_level="', trim(rfmt(ev(l,js)/2)), '">'
+          write(iotape,'(a,i0,a,a,a,a,a,a,a)') '<pswf n="', nn,          &
+              '" l="', IL(l), '" j="', trim(rfmt(xj)),                   &
+              '" energy_level="', trim(rfmt(ee/2)), '">'
         else
-          write(iotape,'(a,i0,a,a,a,a,a)') '<pswf n="', nq(l), '" l="', IL(l),            &
-              '" energy_level="', trim(rfmt(ev(l,js)/2)), '">'
+          write(iotape,'(a,i0,a,a,a,a,a)') '<pswf n="', nn,              &
+              '" l="', IL(l), '" energy_level="', trim(rfmt(ee/2)), '">'
         endif
         call write_radfunc(f, .TRUE.)
         write(iotape,'(a)') '</pswf>'
+      enddo
       enddo
     enddo
     write(iotape,'(a)') '</pseudo-wave-functions>'
 
   end subroutine write_pswf
 
-! writes a radfunc.  If ltrim the trailing negligible values are not written.
+! writes a radfunc.  If ltrim the trailing negligible values are not written,
+! except the first one, so that an interpolation of the data goes to zero.
+! A projector that ends at a kink of the local potential (maximum of the
+! semilocal) is not small at its last nonzero point (Cu d: 1.4E-3 at 1.188 bohr),
+! and libPSML returns zero beyond the data (0.5 mHa in ABINIT for Cu fcc).
 
   subroutine write_radfunc(g, ltrim)
 
@@ -530,6 +569,7 @@ subroutine atom_kb_psd_out_psml(iotape, fname,                           &
       do while(np > 2 .and. abs(g(np)) <= 1.0E-12_REAL64*gmax)
         np = np - 1
       enddo
+      np = min(np+1,nr)
     endif
 
     write(iotape,'(a)') '<radfunc>'

@@ -5,17 +5,18 @@
 !>
 !>  \author       J.L.Martins
 !>  \version      6.2.1
-!>  \date         15 November 2024, 22 December 2026.
+!>  \date         15 November 2024, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
-      vlocal, lmax_pot, vkbproj, lmax_psi, rpsi, cdv, cdc,               &
-      vlocupf, vnlupf, chi, cdvupf, cdcupf,                              &
+      vlocal, lmax_pot, vkbproj, lmax_psi, rpsi, rpsi2, cdv, cdc,        &
+      vlocupf, vnlupf, chi, chi2, cdvupf, cdcupf,                        &
       mxdl, mxdnr)
 
 ! Extracted from atom_kb_psd_out_upf. 15 November 2024. JLM
 ! values at r = 0 from symmetric points (grid_interp_even). 8 November 2026. claude+JLM
 ! two projectors per channel. 22 December 2026. claude
+! second wave-functions of channels with two orbitals (if not zero), rpsi2, chi2. 23 December 2026. claude
 
   implicit none
 
@@ -45,12 +46,14 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
 
   integer, intent(in)               ::  lmax_psi                         !<  maximum angular momentum in wave-functions
   real(REAL64), intent(in)          ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  wavefunctions (r(i),l,2j-2l).
+  real(REAL64), intent(in)          ::  rpsi2(mxdnr,0:mxdl,-1:1)         !<  second wavefunctions of channels with two orbitals (zero otherwise)
 
 ! output
 
   real(REAL64), intent(out)         ::  vlocupf(nrupf)                   !<  local pseudopotential (not r*vlocal) for UPF
   real(REAL64), intent(out)         ::  vnlupf(nrupf,0:mxdl,-1:1,2)      !<  kb-projectors (multiplied by r) for UPF
   real(REAL64), intent(out)         ::  chi(nrupf,0:mxdl,-1:1)           !<  wavefunctions (r(i),l,2j-2l) for UPF (r*psi)
+  real(REAL64), intent(out)         ::  chi2(nrupf,0:mxdl,-1:1)          !<  second wavefunctions for UPF (r*psi), zero if rpsi2 is zero
   real(REAL64), intent(out)         ::  cdcupf(nrupf)                    !<  charge density of core (rho, not 4*pi*r**2 rho).
   real(REAL64), intent(out)         ::  cdvupf(nrupf)                    !<  4*pi*r**2 charge density of valence.
 
@@ -263,6 +266,27 @@ subroutine atom_kb_psd_out_interp(nr, r, nrupf, rupf, lso,               &
         write(6,*) '   STOPPED in atom_kb_psd_out_interp'
         write(6,*) '   error in splint rpsi  ', l
         stop
+      endif
+
+      chi2(:,l,j) = ZERO
+      if(maxval(abs(rpsi2(:,l,j))) > EPS) then
+
+        call splift (r, rpsi2(:,l,j), yp, ypp, nr, wlu, ierr, 1, ZERO,ZERO,ZERO,ZERO)
+
+        if(ierr /= 1) then
+          write(6,*) '   STOPPED in atom_kb_psd_out_interp'
+          write(6,*) '   error in splift rpsi2', l
+          stop
+        endif
+
+        call splint (r, rpsi2(:,l,j), ypp, nr, rupf, chi2(:,l,j), ypi, yppi, nrupf, ierr)
+
+        if(ierr /= 1) then
+          write(6,*) '   STOPPED in atom_kb_psd_out_interp'
+          write(6,*) '   error in splint rpsi2 ', l
+          stop
+        endif
+
       endif
 
     enddo

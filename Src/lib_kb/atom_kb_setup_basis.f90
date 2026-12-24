@@ -1,8 +1,8 @@
 !>  Modifies the parameters for the atomic basis sets
 !>
 !>  \author       J.L.Martins+claude
-!>  \version      6.1.0
-!>  \date         14 January 2026, 5 November 2026.
+!>  \version      6.2.1
+!>  \date         14 January 2026, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_setup_basis(n_bsets, tbasis,                          &
@@ -13,6 +13,7 @@ subroutine atom_kb_setup_basis(n_bsets, tbasis,                          &
 ! up to 4 zeta, r_bas = 0 for relaxed energy derivative of previous function. 24 October 2026. JLM+claude
 ! range of number of basis sets in prompt. 25 October 2026. claude
 ! perturbative polarization (nz_bas = -1, radius -1 in the input). 5 November 2026. claude+JLM
+! polarization of the first confined orbital of l-1 with most nodes, as atom_kb_orbitals. 23 December 2026. claude
 
   implicit none
 
@@ -46,6 +47,7 @@ subroutine atom_kb_setup_basis(n_bsets, tbasis,                          &
 
   logical                 ::  lvalid                                     !  valid cutoff radius
   integer                 ::  ntry
+  integer                 ::  isrc                                       !  zeta index of the orbital of l-1 that is polarized (0 if none)
 
 ! constants
 
@@ -129,8 +131,7 @@ subroutine atom_kb_setup_basis(n_bsets, tbasis,                          &
       enddo
       write(6,*)
       write(6,*) '  phi: relaxed energy derivative of the previous function'
-      write(6,*) '  pol: perturbative polarization of the first l-1 function',  &
-                 ' (its cutoff)'
+      write(6,*) '  pol: perturbative polarization of the valence l-1 psi (its cutoff)'
       write(6,*)
 
       write(6,*)
@@ -205,6 +206,19 @@ subroutine atom_kb_setup_basis(n_bsets, tbasis,                          &
 !       of the previous function, which must not be itself a derivative.
 !       The recommended double zeta is a cutoff followed by phi.
 
+        isrc = 0
+        if(l > 0) then
+          do i = 1,n_bas(l-1,j)
+            if(r_bas(i,l-1,j) > EPS .and. nz_bas(i,l-1,j) >= 0) then
+              if(isrc == 0) then
+                isrc = i
+              elseif(nz_bas(i,l-1,j) > nz_bas(isrc,l-1,j)) then
+                isrc = i
+              endif
+            endif
+          enddo
+        endif
+
         do i = 1,n_bas(l,j)
 
           lvalid = .FALSE.
@@ -217,12 +231,9 @@ subroutine atom_kb_setup_basis(n_bsets, tbasis,                          &
                 write(6,*) '  (or 0 for the energy derivative of the ',     &
                            'previous function, recommended)'
               endif
-            elseif(l > 0) then
-              if(r_bas(1,l-1,j) > EPS .and. nz_bas(1,l-1,j) >= 0) then
-                write(6,*) '  (or -1 for the perturbative polarization of ', &
-                           'the first l-1 function, recommended for ',       &
-                           'polarization)'
-              endif
+            elseif(isrc > 0) then
+              write(6,*) '  (or -1 for the perturbative polarization ',  &
+                         'of the valence l-1 psi, recommended for polarization)'
             endif
             write(6,*)
             read(5,*) r_in
@@ -237,12 +248,10 @@ subroutine atom_kb_setup_basis(n_bsets, tbasis,                          &
                 r_in = ZERO
                 nz_bas(i,l,j) = 0
               endif
-            elseif(r_in < -SMALL .and. i == 1 .and. l > 0) then
-              if(r_bas(1,l-1,j) > EPS .and. nz_bas(1,l-1,j) >= 0) then
-                lvalid = .TRUE.
-                r_in = r_bas(1,l-1,j)
-                nz_bas(i,l,j) = -1
-              endif
+            elseif(r_in < -SMALL .and. i == 1 .and. isrc > 0) then
+              lvalid = .TRUE.
+              r_in = r_bas(isrc,l-1,j)
+              nz_bas(i,l,j) = -1
             endif
 
             if(lvalid) exit
@@ -250,7 +259,7 @@ subroutine atom_kb_setup_basis(n_bsets, tbasis,                          &
             write(6,*)
             if(i == 1) then
               write(6,*) '  The cutoff radius must be > 0, or -1 for ',    &
-                         'polarization if l-1 starts with a confined orbital'
+                         'polarization if l-1 has a confined orbital'
             else
               write(6,*) '  The cutoff radius must be > 0, or 0 if the ',   &
                          'previous function is not an energy derivative'

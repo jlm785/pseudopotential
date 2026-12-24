@@ -3,24 +3,26 @@
 !>
 !>  \author       claude
 !>  \version      6.2.1
-!>  \date         22 December 2026.
+!>  \date         22 December 2026, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,        &
-        vionic, vscreen, ev, rpsi, nref, evref, lfix,                    &
+        vionic, vscreen, ev, rpsi, ev2, rpsi2, nref, evref, lfix,        &
         nprkb, ev_ref, rpsi_ref,                                         &
         iowrite, mxdl, mxdnr)
 
 ! written 22 December 2026. claude
 ! second reference of channels with two orbitals. 22 December 2026. claude
+! second eigenstate from atom_kb_wvfct, ev2, rpsi2. 23 December 2026. claude
 
 ! The reference of a channel is the lowest eigenstate of its semi-local
 ! pseudopotential (atom_kb_wvfct), unless psd.pot gives a fixed energy
 ! for it (an empty orbital with a fixed energy in atom.dat).  The
 ! wave-function is then integrated outwards at that energy, up to 10 bohr.
 ! A channel with two orbitals (MRPP) has a second reference, at the fixed
-! energy of its second orbital, or the eigenstate with one more node.
-! The eigenstates are kept for the other uses (basis, output files).
+! energy of its second orbital, or the eigenstate with one more node
+! (atom_kb_wvfct).  The eigenstates are kept for the other uses (basis,
+! output files).
 
   implicit none
 
@@ -46,6 +48,8 @@ subroutine atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,        &
 
   real(REAL64), intent(in)          ::  ev(0:mxdl,-1:1)                  !<  eigenvalues (l,2j-2l)
   real(REAL64), intent(in)          ::  rpsi(mxdnr,0:mxdl,-1:1)          !<  r*wavefunctions (r(i),l,2j-2l)
+  real(REAL64), intent(in)          ::  ev2(0:mxdl,-1:1)                 !<  second eigenvalues of channels with two orbitals
+  real(REAL64), intent(in)          ::  rpsi2(mxdnr,0:mxdl,-1:1)         !<  second r*wavefunctions of channels with two orbitals
 
   integer, intent(in)               ::  nref(0:mxdl,-1:1)                !<  number of reference energies in psd.pot for channel (l,2j-2l), 0 if none
   real(REAL64), intent(in)          ::  evref(0:mxdl,-1:1,2)             !<  reference energies (Ry) of the orbitals of the channel
@@ -72,7 +76,6 @@ subroutine atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,        &
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64
   real(REAL64), parameter    ::  REVI = 10.0_REAL64                      !  wave-function at a fixed energy calculated up to REVI
-  real(REAL64), parameter    ::  TOL = 1.0E-12_REAL64
 
 ! counters
 
@@ -174,23 +177,12 @@ subroutine atom_kb_reference(npot, lo, irel, nr, r, drdi, d2rodr,        &
 
         else
 
-!         eigenstate with one node, the all-electron energy is the initial guess
+!         eigenstate with one node
 
-          call atom_atm_difnrl(nr, r, drdi, d2rodr, v,                   &
-              rpsi_ref(:,l,j,2), drpsidr,                                &
-              l+2, l, ev_ref(l,j,2), iflag, TOL,                         &
-              iowrite, mxdnr)
-
-          if(iflag /= 0) then
-            write(6,*)
-            write(6,'("   WARNING in atom_kb_reference: second ",          &
-               &  "eigenstate, iflag = ",i3)') iflag
-            write(6,'("   l, 2j-2l, energy = ",2i3,f12.6)') l, j, ev_ref(l,j,2)
-            write(6,*)
-
-            if(iflag > 4) STOP
-
-          endif
+          ev_ref(l,j,2) = ev2(l,j)
+          do k = 1,nr
+            rpsi_ref(k,l,j,2) = rpsi2(k,l,j)
+          enddo
 
           write(iowrite,'("   l = ",i2,", 2j-2l = ",i2,": second ",           &
                &  "reference at eigenvalue ",f12.6," Ry (all-electron ",      &

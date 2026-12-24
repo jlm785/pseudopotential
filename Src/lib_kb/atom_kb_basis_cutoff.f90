@@ -3,8 +3,8 @@
 !>  the rule in atom_kb_basis_rule
 !>
 !>  \author       J.L.Martins+claude
-!>  \version      6.1.0
-!>  \date         30 August 2021, 22 December 2026.
+!>  \version      6.2.1
+!>  \date         30 August 2021, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
@@ -20,6 +20,7 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 ! second zeta is the relaxed energy derivative (r_bas = 0), up to 4 zeta. 24 October 2026. JLM+claude
 ! r_siesta for all bound l, eshift parameter, basis from atom_kb_basis_rule. 3 November 2026. claude+JLM
 ! reference energies of psd.pot read (not used). 22 December 2026. claude
+! second orbital of channels with two orbitals (MRPP), nwf, r_sie. 23 December 2026. claude
 
   implicit none
 
@@ -96,13 +97,20 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 
   real(REAL64), allocatable         ::  ev(:,:)                          !  eigenvalues (l,2j-2l).
   real(REAL64), allocatable         ::  rpsi(:,:,:)                      !  wavefunctions (r(i),l,2j-2l).
+  real(REAL64), allocatable         ::  ev2(:,:)                         !  second eigenvalues of channels with two orbitals
+  real(REAL64), allocatable         ::  rpsi2(:,:,:)                     !  second wavefunctions of channels with two orbitals
 
   real(REAL64), allocatable         ::  zo(:)                            !  orbital occupation (negative if abesent)
   real(REAL64), allocatable         ::  rc(:)                            !  core radius
 
-  integer, allocatable              ::  nref(:,:)                        !  number of reference energies in psd.pot (not used)
+  integer, allocatable              ::  nref(:,:)                        !  number of reference energies in psd.pot, 2 for two orbitals in the channel
   real(REAL64), allocatable         ::  evref(:,:,:)                     !  reference energies (not used)
   logical, allocatable              ::  lfix(:,:,:)                      !  the reference energy is fixed (not used)
+  integer, allocatable              ::  nqref(:,:,:)                     !  principal quantum numbers of the reference orbitals (not used)
+  real(REAL64), allocatable         ::  zoref(:,:,:)                     !  occupations of the reference orbitals (not used)
+  integer, allocatable              ::  nwf(:)                           !  number of orbitals of the channel l (2 for MRPP)
+  real(REAL64), allocatable         ::  r_sie(:,:)                       !  r_siesta of the orbitals of the channel l
+  real(REAL64), allocatable         ::  rpsik(:)                         !  wave-function of the k-th orbital of the channel
 
   real(REAL64), allocatable         ::  rpsib(:)                         !  basis functions
   real(REAL64), allocatable         ::  drpsibdr(:)                      !  d rpsib / d r
@@ -119,6 +127,8 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
   integer                           ::  l_occ                            !  highest l of a bound occupied orbital
 
   real(REAL64)                      ::  factor
+  real(REAL64)                      ::  ek                               !  eigenvalue of the k-th orbital of the channel
+  real(REAL64)                      ::  r99                              !  radius with 99% of its charge
   integer                           ::  ll
   character(len=3)                  ::  ch_temp, ch_temp2
 
@@ -133,7 +143,7 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 
 ! counters
 
-  integer                           ::  i, j, l
+  integer                           ::  i, j, k, l
 
 
   INTEGER   ::  LMAX
@@ -208,6 +218,8 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 
   allocate(ev(0:mxdl,-1:1))
   allocate(rpsi(mxdnr,0:mxdl,-1:1))
+  allocate(ev2(0:mxdl,-1:1))
+  allocate(rpsi2(mxdnr,0:mxdl,-1:1))
 
   allocate(zo(0:mxdl))
   allocate(rc(0:mxdl))
@@ -215,6 +227,8 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
   allocate(nref(0:mxdl,-1:1))
   allocate(evref(0:mxdl,-1:1,2))
   allocate(lfix(0:mxdl,-1:1,2))
+  allocate(nqref(0:mxdl,-1:1,2))
+  allocate(zoref(0:mxdl,-1:1,2))
 
 ! initialize to zero
 
@@ -230,7 +244,7 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
          nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,  &
          npot, nr, a, b, r, zion, lo, vionic, cdc, cdv, tauc_total,      &
          zo, rc, rpsi(:,:,0),                                            &
-         nref, evref, lfix,                                              &
+         nref, evref, lfix, nqref, zoref,                                &
          lmax, mxdnr, mxdl)
 
   allocate(drdi(mxdnr))
@@ -262,7 +276,7 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
          iowrite, mxdnr)
 
   call atom_kb_wvfct(npot, lo, irel, nr, r, drdi, d2rodr,                &
-         vionic, vscreen, ev, rpsi,                                      &
+         vionic, vscreen, nref, ev, rpsi, ev2, rpsi2,                    &
          iowrite, mxdl, mxdnr)
 
   write(iowrite,'(/,"   Orbital energies",//,5x,"n",5x,"l",13x,"e",/)')
@@ -275,6 +289,9 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
   allocate(veff(mxdnr))
   allocate(rpsib(mxdnr))
   allocate(drpsibdr(mxdnr))
+  allocate(rpsik(mxdnr))
+  allocate(nwf(0:mxdl))
+  allocate(r_sie(0:mxdl,2))
 
   l_occ = 0
   do l = lmax_pot,0,-1
@@ -286,22 +303,16 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
     endif
   enddo
 
-! r_99 and r_siesta for all l of the potential (r_siesta only for bound orbitals)
+! r_99 and r_siesta for all l of the potential (r_siesta only for bound orbitals),
+! r_siesta also for the second orbital of a channel with two orbitals (MRPP)
+
+  r_sie = ZERO
+  nwf = 1
 
   do l = 0,lmax_pot
 
-    factor = ZERO
-    ll = 4
-    do j = 2,nr
-      factor = factor + ll*rpsi(j,l,0)*rpsi(j,l,0)*drdi(j) / 3
-       ll = 6 - ll
-       r_99(l) = r(j)
-
-       if(factor > 0.99) exit
-
-    enddo
-
-    if(ev(l,0) >= -SMALL) cycle
+    nwf(l) = 1
+    if(nref(l,0) == 2) nwf(l) = 2
 
 !   uses the highest available l in the case potential is not available
 
@@ -320,25 +331,57 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
     enddo
     veff(1) = veff(2)
 
-!   siesta recipe: last node of the solution at energy ev + ESHIFT
+    do k = 1,nwf(l)
 
-    revi = 1.5*r_99(l)
-    call atom_atm_difnrl_one(nr, r, drdi, d2rodr, veff, rpsib, drpsibdr,   &
-        l, ev(l,0)+ESHIFT, revi, nrevi, iflag,                             &
-        iowrite, mxdnr)
-
-    do j = 2,nrevi-1
-      if(rpsib(j)*rpsib(j-1) < ZERO) then
-        r_siesta(l) = (rpsib(j)*r(j-1)-rpsib(j-1)*r(j)) / (rpsib(j)-rpsib(j-1))
+      if(k == 1) then
+        ek = ev(l,0)
+        do j = 1,nr
+          rpsik(j) = rpsi(j,l,0)
+        enddo
+      else
+        ek = ev2(l,0)
+        do j = 1,nr
+          rpsik(j) = rpsi2(j,l,0)
+        enddo
       endif
+
+      factor = ZERO
+      ll = 4
+      do j = 2,nr
+        factor = factor + ll*rpsik(j)*rpsik(j)*drdi(j) / 3
+        ll = 6 - ll
+        r99 = r(j)
+
+        if(factor > 0.99) exit
+
+      enddo
+      if(k == 1) r_99(l) = r99
+
+      if(ek >= -SMALL) cycle
+
+!     siesta recipe: last node of the solution at energy ev + ESHIFT
+
+      revi = 1.5*r99
+      call atom_atm_difnrl_one(nr, r, drdi, d2rodr, veff, rpsib,         &
+          drpsibdr, l, ek+ESHIFT, revi, nrevi, iflag,                    &
+          iowrite, mxdnr)
+
+      do j = 2,nrevi-1
+        if(rpsib(j)*rpsib(j-1) < ZERO) then
+          r_sie(l,k) = (rpsib(j)*r(j-1)-rpsib(j-1)*r(j)) / (rpsib(j)-rpsib(j-1))
+        endif
+      enddo
+
     enddo
+
+    r_siesta(l) = r_sie(l,1)
 
   enddo
 
 ! angular momenta and cutoff radii of the atomic basis sets
 
   call atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,              &
-      r_siesta, lmax_bas, n_bas, r_bas, nz_bas,                          &
+      nwf, r_sie, lmax_bas, n_bas, r_bas, nz_bas,                        &
       iowrite, mxdl, mxdset)
 
   deallocate(r)
@@ -352,15 +395,19 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
   deallocate(nref)
   deallocate(evref)
   deallocate(lfix)
+  deallocate(nqref, zoref)
 
   deallocate(ev)
   deallocate(rpsi)
+  deallocate(ev2, rpsi2)
 
   deallocate(vscreen)
 
   deallocate(veff)
   deallocate(rpsib)
   deallocate(drpsibdr)
+  deallocate(rpsik)
+  deallocate(nwf, r_sie)
 
   deallocate(drdi)
   deallocate(d2rodr)

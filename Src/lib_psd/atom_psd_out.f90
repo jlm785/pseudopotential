@@ -3,7 +3,7 @@
 !>
 !>  \author       FDP (parsec), Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         200s?, 12 December 2025, 22 December 2026.
+!>  \date         200s?, 12 December 2025, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
@@ -26,6 +26,8 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
 ! psd.pot with 17 significant digits (es24.16e3), read list-directed. 8 November 2026. claude+JLM
 ! a30 for the 30 characters of ' nl nls nr a b zion cfac rcfac'. 8 November 2026. claude+JLM
 ! no, iso, ev, evi, section with reference energies in psd.pot. 22 December 2026. claude          WARNING  new API
+! occupation of each orbital in the section with reference energies. 23 December 2026. claude
+! siesta file:  generation valence charge and configuration for channels with two orbitals. 23 December 2026. claude
 
 ! The partial core kinetic energy density is added at the end of the old parsec format.
 
@@ -34,7 +36,15 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
 ! fixed energy (empty orbitals, fifth field in atom.dat), and the
 ! orbitals of a channel with two orbitals (MRPP).  One line per
 ! orbital: n, l, 2*(j-l) or 2*s, order in the channel, 1 if the energy
-! is fixed (0 if it is an eigenvalue), energy (Ry).
+! is fixed (0 if it is an eigenvalue), energy (Ry), occupation.  The
+! occupation was added on 23 December 2026, older readers ignore it.
+
+! The title of the siesta file (.psf) has only the first orbital of each l.
+! If a channel has two orbitals (MRPP) the total valence charge of the
+! generation and the configuration (for example 3s:4s:3p:3d:) are added
+! after column 72 of the lines with the grid and the title, the optional
+! fields that SIESTA reads (otherwise it would take the missing charge
+! as an ionic charge).
 
   implicit none
 
@@ -112,14 +122,21 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
   integer            ::  nch, kch              !  number of orbitals in the channel and order of the orbital
   integer            ::  ifixed                !  1 if the energy is fixed, 0 if it is an eigenvalue
 
+  logical            ::  ltwo                  !  a channel has two orbitals (MRPP)
+  real(REAL64)       ::  zgen                  !  total valence charge of the generation configuration
+  real(REAL64)       ::  zshell                !  occupation of a shell (n, l)
+  character(len=40)  ::  config                !  generation configuration, for example 3s:4s:3p:3d:
+  logical            ::  lnew                  !  the shell (n, l) is not yet in config
+
 ! counters
 
   integer     ::  i, j, l, k
 
 ! constants
 
-  real(REAL64), parameter    ::  ZERO = 0.0_REAL64
-  real(REAL64), parameter    ::  EPS = 1.0E-20_REAL64
+  real(REAL64), parameter      ::  ZERO = 0.0_REAL64
+  real(REAL64), parameter      ::  EPS = 1.0E-20_REAL64
+  character(len=1), parameter  ::  IL(0:lc) = (/'s','p','d','f','g'/)
 
 
 ! skip writing file
@@ -172,9 +189,43 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
     fmth5 = '(1x,2i3,i5,5(1x,es24.16e3),a30)'
   endif
 
+! channels with two orbitals, generation charge and configuration (siesta file)
+
+  ltwo = .FALSE.
+  zgen = ZERO
+  config = ' '
+  if(cftype == 'SI') then
+    do i = ncp,norb
+      zgen = zgen + zo(i)
+      do j = ncp,norb
+        if(j /= i .and. lo(j) == lo(i) .and. iso(j) == iso(i)) ltwo = .TRUE.
+      enddo
+    enddo
+    k = 0
+    do l = 0,lc
+      do i = ncp,norb
+        if(lo(i) /= l) cycle
+        lnew = .TRUE.
+        do j = ncp,i-1
+          if(lo(j) == l .and. no(j) == no(i)) lnew = .FALSE.
+        enddo
+        zshell = ZERO
+        do j = ncp,norb
+          if(lo(j) == l .and. no(j) == no(i)) zshell = zshell + zo(j)
+        enddo
+        if(lnew .and. zshell > EPS .and. k+3 <= len(config) .and. no(i) < 10) then
+          write(config(k+1:k+3),'(i1,a1,a1)') no(i), IL(l), ':'
+          k = k + 3
+        endif
+      enddo
+    enddo
+  endif
+
   write(itpars,'(1x,a2,1x,a2,1x,a3,1x,a4)') nameat, icorr, irel, nicore
   write(itpars,'(1x,6a10)') (iray(j),j=1,6)
-  if(cftype == 'SI') then
+  if(cftype == 'SI' .and. ltwo) then
+    write(itpars,'(1x,a70,1x,a)') siestatitle, trim(config)
+  elseif(cftype == 'SI') then
     write(itpars,'(1x,a70)') siestatitle
   elseif(cftype == 'PA') then
     write(itpars,'(1x,7a10)') (psdtitle(j),j=1,7)
@@ -182,7 +233,9 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
     write(itpars,'(1x,20a10)') (psdtitle(j),j=1,20)
   endif
 
-  if(cftype == 'SI') then
+  if(cftype == 'SI' .and. ltwo) then
+    write(itpars,'(1x,2i3,i5,4g20.12)') npot(id), npot(-1), nrm, a, b, zion, zgen
+  elseif(cftype == 'SI') then
     write(itpars,'(1x,2i3,i5,3g20.12)') npot(id), npot(-1), nrm, a, b, zion
   else
     if (ifcore == 0) then
@@ -289,7 +342,7 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
           if(k == 2) then
             ifixed = 0
             if(abs(evi(i)) > EPS) ifixed = 1
-            write(itpars,'(1x,5i4,1x,es24.16e3)') no(i), lo(i), iso(i), kch, ifixed, ev(i)
+            write(itpars,'(1x,5i4,1x,es24.16e3,1x,f10.5)') no(i), lo(i), iso(i), kch, ifixed, ev(i), zo(i)
           endif
         endif
       enddo
@@ -298,7 +351,7 @@ subroutine atom_psd_out(itpars, filename, nameat, cftype,                &
 
       if(k == 1) then
         write(itpars,'(" Reference energies follow (number of lines, then n, l, ",  &
-            &  "2(j-l) or 2s, order in channel, fixed, energy in Ry)")')
+            &  "2(j-l) or 2s, order in channel, fixed, energy in Ry, occupation)")')
         write(itpars,'(1x,i4)') nref
       endif
 

@@ -8,12 +8,12 @@
 !>  linearization, but short ranged:
 !>
 !>  A basis function with nz_bas < 0 (first function of l > 0) is the
-!>  perturbative polarization (as in SIESTA) of the first function of l-1,
+!>  perturbative polarization (as in SIESTA) of a confined orbital of l-1,
 !>  with its cutoff, confinement and energy (atom_kb_polarization).
 !>
 !>  \author       claude+J.L.Martins
-!>  \version      6.1.0
-!>  \date         24 October 2026, 7 November 2026.
+!>  \version      6.2.1
+!>  \date         24 October 2026, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
@@ -30,7 +30,7 @@ subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
 ! perturbative polarization orbitals (nz_bas < 0). 5 November 2026. claude+JLM
 ! kind, nodes, r_c and energy as output (for plot_kb.dat), basis_orbitals.dat
 ! only for debugging (!dbg, tape and name set locally). 7 November 2026. claude+JLM
-
+! polarization of the first confined orbital of l-1 with most nodes (MRPP valence). 23 December 2026. claude
 
 
 ! For r_bas = 0, phi is the solution of (H - E) phi = psi - w psi / <psi|w|psi>,  phi(r_c) = 0,
@@ -39,6 +39,11 @@ subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
 ! for the confined eigenfunction of H + alpha w.  For r < r_w,
 ! phi = d psi / d E + c psi.  RWFAC = 0 (w = exp(-r_c/r)) gives the
 ! lowest total energies in atomic orbital calculations.
+
+! The polarized orbital is the first confined orbital of l-1 with the
+! largest number of nodes nz_bas, the first function of l-1 if there is
+! only one orbital in the channel, the valence orbital (one node) of a
+! channel with semicore and valence orbitals (MRPP).
 
 ! The relaxed energy derivative phi follows the spirit of the
 ! linearization with u and du/dE of LAPW/LMTO:
@@ -140,7 +145,8 @@ subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
   character(len=3)                  ::  kind_b                           !  psi (confined), phi (energy derivative) or pol (perturbative polarization)
   integer                           ::  ll
   integer                           ::  nsrc                             !  index of the source of a polarization function
-  integer, allocatable              ::  nfirst(:)                        !  index of the first function of l in the current set
+  integer, allocatable              ::  npsrc(:)                         !  index of the orbital of l polarized by l+1 in the current set (0 if none)
+  integer, allocatable              ::  ipsrc(:)                         !  its zeta index
 
 !dbg  integer                           ::  iobas                            !  tape for basis_orbitals.dat (debugging)
 !dbg  character(len=18)                 ::  filebas                          !  name of that file
@@ -175,7 +181,7 @@ subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
   allocate(dpsi_h(mxdnr))
   allocate(wrel(mxdnr))
   allocate(veff_w(mxdnr))
-  allocate(nfirst(0:mxdl))
+  allocate(npsrc(0:mxdl), ipsrc(0:mxdl))
 
   rpsi_b = ZERO
   lo_b = 0
@@ -194,8 +200,8 @@ subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
   write(iowrite,'("   psi: confined orbital, E is its eigenvalue (Ry)")')
   write(iowrite,'("   phi: relaxed energy derivative of the previous psi, ",  &
        &   "E = <phi|H|phi> (Ry)")')
-  write(iowrite,'("   pol: perturbative polarization of the first function ", &
-       &   "of l-1, E = <pol|H|pol> (Ry)")')
+  write(iowrite,'("   pol: perturbative polarization of the valence ",   &
+       &   "psi of l-1, E = <pol|H|pol> (Ry)")')
   if(IWTYPE == 1) then
     write(iowrite,'("        w(r) = ((r-r_w)/(r_c-r_w))**",i2,                &
        &   ",  r_w = ",f6.3," r_c")') NWPOW, RWFAC
@@ -209,41 +215,40 @@ subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
   do nb = 1, n_bsets
 
     n = 0
-    nfirst(:) = 0
+    npsrc(:) = 0
+    ipsrc(:) = 0
 
     do l = 0,lmax_bas(nb)
     do i = 1,n_bas(l,nb)
       n = n+1
       lo_b(n,nb) = l
-      if(i == 1) nfirst(l) = n
+      if(r_bas(i,l,nb) > EPS .and. nz_bas(i,l,nb) >= 0) then
+        if(npsrc(l) == 0) then
+          npsrc(l) = n
+          ipsrc(l) = i
+        elseif(nz_bas(i,l,nb) > nz_bas(ipsrc(l),l,nb)) then
+          npsrc(l) = n
+          ipsrc(l) = i
+        endif
+      endif
 
       errphi = ZERO
 
       if(nz_bas(i,l,nb) < 0) then
 
-!       perturbative polarization of the first function of l-1,
+!       perturbative polarization of a confined orbital of l-1,
 !       with its cutoff revi, confinement and energy evl
 
         kind_b = 'pol'
 
         nsrc = 0
-        if(i == 1 .and. l > 0) nsrc = nfirst(l-1)
+        if(i == 1 .and. l > 0) nsrc = npsrc(l-1)
         if(nsrc == 0) then
           write(6,*)
           write(6,*) '  Stopped in atom_kb_orbitals:'
           write(6,*) '  Polarization function must be the first function ',  &
-                     'of l > 0 with functions for l-1, l = ',l,' zeta = ',i, &
-                     ' set ',nb
-          write(6,*)
-
-          STOP
-
-        endif
-        if(r_bas(1,l-1,nb) <= EPS .or. nz_bas(1,l-1,nb) < 0) then
-          write(6,*)
-          write(6,*) '  Stopped in atom_kb_orbitals:'
-          write(6,*) '  Polarization of a function that is not a confined ',  &
-                     'orbital, l = ',l,' set ',nb
+                     'of l > 0 with a confined orbital for l-1, l = ',l, &
+                     ' zeta = ',i,' set ',nb
           write(6,*)
 
           STOP
@@ -251,7 +256,7 @@ subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
         endif
 
         evl = ev_b(nsrc)
-        revi = r_bas(1,l-1,nb)
+        revi = r_bas(ipsrc(l-1),l-1,nb)
 
         lpot = -1
         do k = 1,npot(0)
@@ -556,7 +561,7 @@ subroutine atom_kb_orbitals(nr, r, drdi, d2rodr, vionic, vscreen, ev,    &
   deallocate(dpsi_h)
   deallocate(wrel)
   deallocate(veff_w)
-  deallocate(nfirst)
+  deallocate(npsrc, ipsrc)
 
   return
 

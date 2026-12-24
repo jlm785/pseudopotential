@@ -400,7 +400,8 @@ Notice that \textit{Xy}\texttt{.psf} and \textit{Xy}\texttt{\_POTRE.DAT} are ver
 The first part of the internal file \texttt{psd.pot} is similar to those, however it includes at the end the information
 about the partial core kinetic energy density, and, only if there are any, the reference energies that
 \texttt{kb\_conv.exe} cannot find by itself: the fixed energies of empty orbitals, and the energies of
-the two orbitals of a channel generated with the multiple reference scheme.
+the two orbitals of a channel generated with the multiple reference scheme, each with the
+occupation of its orbital (the last number of the line, files without it are also read).
 Older versions of \texttt{kb\_conv.exe} ignore that last section, and files without it are read as before.
 Finally, you get many graphics related files, \texttt{*.pdf} and \texttt{*.gp},
 and a few \texttt{*.dat} internal data files.
@@ -487,7 +488,7 @@ The atomic orbitals have angular momenta $l = 0, \ldots, l_a$, where $l_a$ is th
 of the highest occupied $l$ and $l_{\max}-1$, $l_{\max}$ being the highest angular momentum
 of the pseudopotential, and the polarization orbitals have $l_a+1$ (not above $f$).
 There is a single polarization orbital (in SZP and DZP), the perturbative polarization
-of the first $l_a$ orbital $\psi$ as in \textsc{SIESTA}.
+of the first $l_a$ orbital $\psi$ with the most nodes as in \textsc{SIESTA}.
 The basis set argument, which takes the values
 \texttt{SZ/SZP/DZ/DZP} (lower case is accepted), replaces the two default sets
 by a single set of that kind; any other value with a \texttt{Z} as second character
@@ -1236,6 +1237,19 @@ with the angular momentum listed twice in \textit{Xy}\texttt{\_POTKB\_F.DAT}
 (read by \textsc{cpw2000} since December 2026).
 The atomic tests and the plots of the logarithmic derivatives use both projectors,
 the other plots of the Kleinman-Bylander projectors show only the first.
+The exception is the \texttt{.UPF} file of a relativistic (\texttt{rel}) calculation, where
+the projectors (and wave-functions) of each $l$ are listed by their order in the channel, each
+$j = l-1/2$ one followed by the $j = l+1/2$ one, as \textsc{Quantum ESPRESSO} requires to average
+them (routine \texttt{average\_pp}) in calculations without spin-orbit.
+The pseudo wave-function of the second orbital of the channel is written to the
+\texttt{.UPF} (\texttt{PP\_CHI}) and \textit{Xy}\texttt{.psml} (\texttt{pswf}) files,
+and that orbital is included in their valence configuration, only if it is occupied or bound;
+an empty orbital that is not bound (in a box or with a positive fixed energy) is not written.
+The title of the \textit{Xy}\texttt{.psf} file has room for one orbital of each $l$, so if a channel
+has two orbitals the file also has the total valence charge of the generation
+configuration and the list of its occupied shells (for example \texttt{3s:4s:3p:3d:}),
+in the optional fields read by \textsc{SIESTA}, which would otherwise take the charge
+of the missing orbital as an ionic charge.
 
 \paragraph{Atomic basis functions and output files:}
 \label{sec:atomic-basis}
@@ -1247,7 +1261,7 @@ confined atomic orbitals,
 
    psi: confined orbital, E is its eigenvalue (Ry)
    phi: relaxed energy derivative of the previous psi, E = <phi|H|phi> (Ry)
-   pol: perturbative polarization of the first function of l-1, E = <pol|H|pol> (Ry)
+   pol: perturbative polarization of the valence psi of l-1, E = <pol|H|pol> (Ry)
         w(r) = exp(-(r_c-r_w)/(r-r_w)),  r_w =  0.000 r_c
 
    set  l  zeta  kind  nodes     r_c          E         err
@@ -1263,6 +1277,10 @@ where the first set (DZP) has 5 radial functions (13 orbitals counting the $2l+1
 values of $m$) and the second set (SZ) has 2 radial functions (4 orbitals).
 The column \texttt{err} is an estimate of the relative error of $\phi$, and
 \texttt{r\_c} is rounded to a point of the radial grid.
+For a channel with two orbitals (Section~\ref{sec:orbital}) the $\psi$ of the semicore orbital
+is listed first, with \texttt{zeta} 1 and fewer nodes, followed by the $\psi$ of the valence orbital
+and its $\phi$, and in the figures of the basis functions (\texttt{bas*.pdf}) the semicore
+orbital is labeled \texttt{semicore}, the zetas counting only the valence orbitals.
 
 At the end of the KB transformation the program writes an unformatted
 \texttt{pseudokb.dat} used later in tests,
@@ -2030,6 +2048,12 @@ the $p$-block (polarization $d$), $l_a = 2$ for the transition metals and La, Ac
 and $l_a = 3$ for Ce--Yb, Th--U and Lu (no polarization orbital).
 A single-zeta (SZ) set has one orbital $\psi$ for each $l$, a double-zeta (DZ) set adds
 a second orbital $\phi$, and the ``P'' sets add one polarization orbital.
+If a channel has two orbitals (multiple reference scheme, for example the $3s$ and $4s$ orbitals
+of Ti), the first one, the semicore orbital with fewer nodes, has a single orbital $\psi$ in
+all the sets, and the second, valence, orbital has the orbitals of the set, $\psi$ and, for the DZ
+sets, its $\phi$; each $\psi$ has its own cutoff radius from its own \textsc{siesta} radius.
+For example, the DZP set of Ti has the radial functions $\psi_{3s}$, $\psi_{4s}$, $\phi_{4s}$,
+$\psi_{3p}$, $\psi_{4p}$, $\phi_{4p}$, $\psi_{3d}$, $\phi_{3d}$ and the $f$ polarization orbital.
 The orbitals are similar to the ones used in the \textsc{siesta} code,
 and are of three types:
 \begin{itemize}
@@ -2079,7 +2103,8 @@ and are of three types:
     cutoff radius as $\psi$.
   \item
     The polarization orbital is the perturbative polarization of the first orbital $\psi$
-    of $l_a$, as in \textsc{siesta} (E.~Artacho, D.~S\'anchez-Portal, P.~Ordej\'on, A.~Garc\'{\i}a
+    of $l_a$ with the most nodes (the valence orbital if $l_a$ has two),
+    as in \textsc{siesta} (E.~Artacho, D.~S\'anchez-Portal, P.~Ordej\'on, A.~Garc\'{\i}a
     and J.~M.~Soler, Phys. Stat. Sol. (b) 215, 809 (1999)).  It is the solution of
     \begin{equation}
        (H_{l_a+1} - \epsilon)\, u(r) = - r^{p}\, u_\psi(r), \qquad u(r_c) = 0,

@@ -7,14 +7,14 @@
 !>
 !>  \author       J.L.Martins
 !>  \version      6.2.1
-!>  \date         25 May 2012, 22 December 2026.
+!>  \date         25 May 2012, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_in_real(iotape, fname,                            &
     nameat, icorr, irel, nicore, irdate, irvers, irayps, psdtitle,       &
     npot, nr, a, b, r, zion, lo, vionic, cdc, cdv, tauc_partial,         &
     zo, rc, rpsi_ps,                                                     &
-    nref, evref, lfix,                                                   &
+    nref, evref, lfix, nqref, zoref,                                     &
     lmax, mxdnr, mxdl)
 
 ! Written 25 May 2012 based on FDP modifications in parsec's fork of the code, JLMartins
@@ -26,6 +26,12 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
 ! paranoid check of r against a, b (as other readers). 25 October 2026. claude
 ! list-directed reads, 4 numbers per line, of old (g20.12) and new (es24.16e3) psd.pot. 8 November 2026. claude+JLM
 ! reference energies (fixed energies, MRPP), nref, evref, lfix. 22 December 2026. claude
+! principal quantum numbers and occupations of the reference orbitals, nqref, zoref. 23 December 2026. claude
+
+! The occupation is the last field of a line of the reference energies
+! since 23 December 2026.  If it is absent (older psd.pot) it is zero.
+! The occupation of the j = 0 channel (relativistic or spin-polarized)
+! is the sum of the occupations of the two components.
 
   implicit none
 
@@ -84,6 +90,8 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
   integer, intent(out)              ::  nref(0:mxdl,-1:1)                !<  number of reference energies in psd.pot for channel (l,2j-2l), 0 if none
   real(REAL64), intent(out)         ::  evref(0:mxdl,-1:1,2)             !<  reference energies (Ry) of the orbitals of the channel
   logical, intent(out)              ::  lfix(0:mxdl,-1:1,2)              !<  the reference energy is fixed (not an eigenvalue)
+  integer, intent(out)              ::  nqref(0:mxdl,-1:1,2)             !<  principal quantum number of the reference orbitals of the channel
+  real(REAL64), intent(out)         ::  zoref(0:mxdl,-1:1,2)             !<  occupation of the reference orbitals of the channel
 
 ! local variables
 
@@ -98,9 +106,12 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
   integer                       ::  nlines                           !  number of lines with reference energies
   integer                       ::  n, iso, k, ifixed                !  principal quantum number, 2(j-l) or 2s, order in channel, fixed
   real(REAL64)                  ::  e                                !  reference energy
+  real(REAL64)                  ::  z                                !  occupation
   integer                       ::  nrf(0:mxdl,-1:1)                 !  number of reference energies for the orbitals (l, iso) of psd_gen
   real(REAL64)                  ::  evrf(0:mxdl,-1:1,2)              !  reference energies for (l, iso)
   logical                       ::  lfrf(0:mxdl,-1:1,2)              !  fixed reference energies for (l, iso)
+  integer                       ::  nqrf(0:mxdl,-1:1,2)              !  principal quantum numbers for (l, iso)
+  real(REAL64)                  ::  zorf(0:mxdl,-1:1,2)              !  occupations for (l, iso)
 
 ! parameters
 
@@ -261,17 +272,26 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
   nref = 0
   evref = ZERO
   lfix = .FALSE.
+  nqref = 0
+  zoref = ZERO
 
   nrf = 0
   evrf = ZERO
   lfrf = .FALSE.
+  nqrf = 0
+  zorf = ZERO
 
   read(iotape,'(a)',iostat = ios) line
   if(ios == 0 .and. index(line,'Reference energies') > 0) then
 
     read(iotape,*) nlines
     do i = 1,nlines
-      read(iotape,*) n, l, iso, k, ifixed, e
+      read(iotape,'(a)') line
+      read(line,*,iostat = ios) n, l, iso, k, ifixed, e, z
+      if(ios /= 0) then
+        read(line,*) n, l, iso, k, ifixed, e
+        z = ZERO
+      endif
       if(l < 0 .or. l > mxdl .or. iso < -1 .or. iso > 1 .or. k < 1 .or. k > 2) then
         write(6,*)
         write(6,'("   Stopped in atom_kb_psd_in_real")')
@@ -283,6 +303,8 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
       endif
       if(nrf(l,iso) < k) nrf(l,iso) = k
       evrf(l,iso,k) = e
+      nqrf(l,iso,k) = n
+      zorf(l,iso,k) = z
       if(ifixed == 1) then
         lfrf(l,iso,k) = .TRUE.
       else
@@ -300,7 +322,11 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
         nref(l,iso) = nrf(l,iso)
         evref(l,iso,:) = evrf(l,iso,:)
         lfix(l,iso,:) = lfrf(l,iso,:)
+        nqref(l,iso,:) = nqrf(l,iso,:)
+        zoref(l,iso,:) = zorf(l,iso,:)
       enddo
+      nqref(l,0,:) = nqrf(l,1,:)
+      zoref(l,0,:) = zorf(l,1,:) + zorf(l,-1,:)
       if(l == 0) then
         nref(l,0) = nrf(l,1)
         evref(l,0,:) = evrf(l,1,:)
@@ -323,10 +349,14 @@ subroutine atom_kb_psd_in_real(iotape, fname,                            &
       nref(l,0) = nrf(l,1)
       evref(l,0,:) = evrf(l,1,:)
       lfix(l,0,:) = lfrf(l,1,:)
+      nqref(l,0,:) = nqrf(l,1,:)
+      zoref(l,0,:) = zorf(l,1,:) + zorf(l,-1,:)
     else
       nref(l,0) = nrf(l,0)
       evref(l,0,:) = evrf(l,0,:)
       lfix(l,0,:) = lfrf(l,0,:)
+      nqref(l,0,:) = nqrf(l,0,:)
+      zoref(l,0,:) = zorf(l,0,:)
     endif
   enddo
 

@@ -1,21 +1,29 @@
 !>  Calculates several quantities for the Quantum Espresso UPF format
 !>
-!>  A channel with two projectors has two consecutive entries in the
-!>  list of projectors.
+!>  A channel with two projectors has two entries in the list of
+!>  projectors, and two wave-functions if its second orbital is written
+!>  (nwfout = 2).
 !>
 !>  \author       J.L.Martins
 !>  \version      6.2.1
-!>  \date         17 November 2024, 22 December 2026.
+!>  \date         17 November 2024, 23 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_upf_config(lmax_pot, psdtitle, lso,           &
-      llocal, nprkb, inorm,                                              &
+      llocal, nprkb, inorm, nwfout,                                      &
       n_conf, l_skip, o_conf, r_core,                                    &
-      nproj, l_vnl, is_vnl, k_vnl, nchi, l_chi, is_chi,                  &
+      nproj, l_vnl, is_vnl, k_vnl, nchi, l_chi, is_chi, k_chi,           &
       mxdl)
 
 ! Extracted from the new atom_kb_psd_out_upf. 17 November 2024. JLM
 ! two projectors per channel. 22 December 2026. claude
+! second wave-function of channels with two orbitals, nwfout, k_chi. 23 December 2026. claude
+! spin-orbit:  j = l-1/2 and l+1/2 entries of the same order consecutive (QE average_pp). 23 December 2026. claude
+
+! With spin-orbit the projectors (and wave-functions) of each l are listed
+! by their order in the channel, the j = l-1/2 entry followed by the
+! j = l+1/2 entry of the same order.  Quantum Espresso requires it to
+! average them (routine average_pp) in calculations without spin-orbit.
 
   implicit none
 
@@ -34,6 +42,7 @@ subroutine atom_kb_psd_out_upf_config(lmax_pot, psdtitle, lso,           &
   integer, intent(in)               ::  llocal                           !<  angular momentum of local pseudopotential (<0 supremum)
   integer, intent(in)               ::  nprkb(0:mxdl,-1:1)               !<  number of projectors of channel (l,2j-2l)
   integer, intent(in)               ::  inorm(0:mxdl,-1:1,2)             !<  sign of denominator of KB operator
+  integer, intent(in)               ::  nwfout(0:mxdl)                   !<  number of pseudo-wave-functions of l in the file (1 or 2)
 
 ! output
 
@@ -49,8 +58,9 @@ subroutine atom_kb_psd_out_upf_config(lmax_pot, psdtitle, lso,           &
   integer, intent(out)              ::  is_vnl(2*(2*lmax_pot+1))         !<  2(j-l) for projector i
   integer, intent(out)              ::  k_vnl(2*(2*lmax_pot+1))          !<  order of projector i in its channel
 
-  integer, intent(out)              ::  l_chi(2*lmax_pot+1)              !<  angular momentum for wave-function i
-  integer, intent(out)              ::  is_chi(2*lmax_pot+1)             !<  2(j-l) for wave-function i
+  integer, intent(out)              ::  l_chi(2*(2*lmax_pot+1))          !<  angular momentum for wave-function i
+  integer, intent(out)              ::  is_chi(2*(2*lmax_pot+1))         !<  2(j-l) for wave-function i
+  integer, intent(out)              ::  k_chi(2*(2*lmax_pot+1))          !<  order of wave-function i in its channel
 
 ! local variables
 
@@ -65,7 +75,7 @@ subroutine atom_kb_psd_out_upf_config(lmax_pot, psdtitle, lso,           &
 
 ! counters
 
-  integer       ::   l, np, kp
+  integer       ::   l, np, kp, is
 
 
 ! recover information from psdtitle
@@ -173,22 +183,20 @@ subroutine atom_kb_psd_out_upf_config(lmax_pot, psdtitle, lso,           &
     endif
     if(lmax_pot > 0) then
       do l = 1,lmax_pot
-        if(inorm(l,-1, 1) /= 0) then
-          do kp = 1,max(1,nprkb(l,-1))
+        do kp = 1,max(1,nprkb(l,-1),nprkb(l, 1))
+          if(inorm(l,-1, 1) /= 0 .and. kp <= max(1,nprkb(l,-1))) then
             np = np + 1
             l_vnl(np) = l
             is_vnl(np) =-1
             k_vnl(np) = kp
-          enddo
-        endif
-        if(inorm(l, 1, 1) /= 0) then
-          do kp = 1,max(1,nprkb(l, 1))
+          endif
+          if(inorm(l, 1, 1) /= 0 .and. kp <= max(1,nprkb(l, 1))) then
             np = np + 1
             l_vnl(np) = l
             is_vnl(np) = 1
             k_vnl(np) = kp
-          enddo
-        endif
+          endif
+        enddo
       enddo
     endif
   else
@@ -207,33 +215,27 @@ subroutine atom_kb_psd_out_upf_config(lmax_pot, psdtitle, lso,           &
 
 ! attributes of the wave-functions
 
-  if(lso) then
-    nchi = 2*lmax_pot+1
-  else
-    nchi = lmax_pot+1
-  endif
-
-  if(lso) then
-
-    l_chi(1) = 0
-    is_chi(1) = 1
-    if(lmax_pot > 0) then
-      do l = 1,lmax_pot
-        l_chi(2*l  ) = l
-        l_chi(2*l+1) = l
-        is_chi(2*l  ) = -1
-        is_chi(2*l+1) =  1
+  nchi = 0
+  do l = 0,lmax_pot
+    if(lso) then
+      do kp = 1,nwfout(l)
+        do is = -1,1,2
+          if(l == 0 .and. is == -1) cycle
+          nchi = nchi + 1
+          l_chi(nchi) = l
+          is_chi(nchi) = is
+          k_chi(nchi) = kp
+        enddo
+      enddo
+    else
+      do kp = 1,nwfout(l)
+        nchi = nchi + 1
+        l_chi(nchi) = l
+        is_chi(nchi) = 0
+        k_chi(nchi) = kp
       enddo
     endif
-
-  else
-
-    do l = 0,lmax_pot
-      l_chi(l+1) = l
-      is_chi(l+1) = 0
-    enddo
-
-  endif
+  enddo
 
   return
 
