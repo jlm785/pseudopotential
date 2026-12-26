@@ -17,7 +17,7 @@ program atom_all
 ! rpoint from the core radii before rounding to the grid. 12 November 2026. claude
 ! choice of exchange and correlation functional (xcLDA/xcGGA). 14 November 2026. JLM+claude
 ! question of rpoint in atom_plot_ln_rpoint, with the core radii as suggestion. 30 November 2026. claude+JLM
-! MRPP in the help. 26 December 2026. claude
+! MRPP, core correction and examples in the help. 26 December 2026. claude
 ! core correction of the tested pseudopotential as default, warning if changed. 26 December 2026. claude
 
   implicit none
@@ -206,7 +206,8 @@ program atom_all
       write(6,*) '  The other arguments, in any order, can be:'
       write(6,*)
       write(6,*) '  yes/no for with/without partial core corrections'
-      write(6,*) '  for exchange and correlation.'
+      write(6,*) '  for exchange and correlation.  Not recommended for a tested'
+      write(6,*) '  pseudopotential, a different choice was not tested.'
       write(6,*)
       write(6,*) '  SZ/DZ/DZP/... for choice of basis set.'
       write(6,*)
@@ -220,6 +221,8 @@ program atom_all
       write(6,*) '  exchange and correlation functional. The default is LDA.'
       write(6,*)
       write(6,*) '  If the arguments are not present default values are used.'
+      write(6,*)
+      write(6,*) '  Examples:  atom_all.exe Si    atom_all.exe Sn MRPP xcGGA'
       write(6,*)
 
       stop

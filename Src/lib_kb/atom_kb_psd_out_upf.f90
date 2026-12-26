@@ -5,7 +5,7 @@
 !>
 !>  \author       J.L.Martins
 !>  \version      6.2.1
-!>  \date         October 2018. 23 December 2026.
+!>  \date         October 2018. 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_upf(iotape, fname,                            &
@@ -24,6 +24,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 ! second wave-function of channels with two orbitals, valence configuration. 23 December 2026. claude
 ! UPF grid of QE ld1.x, xmin = -7, dx = 1/80, rmax = 100, xmin with the QE sign. 23 December 2026. claude
 ! functional names PZ, PBE, SLA  PW   NOGX NOGC read by ABINIT. 23 December 2026. claude
+! 10 or more projectors or wave-functions. 26 December 2026. claude
 
 ! The UPF grid is r(i) = exp(xmin + (i-1) dx) / Z, with the convention and the
 ! default values of the QE generator ld1.x.  The old grid (dx = 1/40, rmax = 61,
@@ -210,9 +211,9 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
 !  filename = adjustl(trim(nameat))//"_LDA_ncpp.UPF"
 
-! nchi and nproj are written with 'i1'
+! number_of_wfc and number_of_proj are written with 'i2'
 
-  if(nchi < 10 .and. nproj < 10) then
+  if(nchi < 100 .and. nproj < 100) then
 
     open (unit = iotape, file = trim(fname), form = 'formatted', status = 'unknown')
 
@@ -381,8 +382,8 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
             l = l_vnl(np)
             is = is_vnl(np)
 
-            write(iotape,'(a9,i1)') "<PP_BETA.",np
-              write(iotape,'("  index=''",i1,"''")') np
+            write(iotape,'(a9,i0)') "<PP_BETA.",np
+              write(iotape,'("  index=''",i0,"''")') np
               write(iotape,'("  label=''",i1,a1,"''")') n_conf(l), IL(l)
               write(iotape,'("  angular_momentum=''",i1,"''")') l
               write(iotape,'("  cutoff_radius_index=''",i6,"''")') nrupf
@@ -392,7 +393,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
 
               write(iotape,'(4(1x,e24.15,1x))') vnlupf(:,l,is,k_vnl(np))
 
-            write(iotape,'(a10,i1,a1)') "</PP_BETA.",np,">"
+            write(iotape,'(a10,i0,a1)') "</PP_BETA.",np,">"
 
           enddo
 
@@ -411,9 +412,9 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
           l = l_chi(np)
           is = is_chi(np)
           kp = k_chi(np)
-          write(iotape,'(a9,i1)') "<PP_CHI.",np
+          write(iotape,'(a9,i0)') "<PP_CHI.",np
 
-            write(iotape,'("  index=''",i1,"''")') np
+            write(iotape,'("  index=''",i0,"''")') np
             if(kp == 1) then
               write(iotape,'("  label=''",i1,a1,"''")') n_conf(l), IL(l)
             else
@@ -442,7 +443,7 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
                 write(iotape,'(4(1x,e24.15,1x))') chi2(:,l,is)
               endif
 
-          write(iotape,'(a9,i1,a1)') "</PP_CHI.",np,">"
+          write(iotape,'(a9,i0,a1)') "</PP_CHI.",np,">"
         enddo
       write(iotape,'(a11)') "</PP_PSWFC>"
       write(iotape,*)
@@ -460,13 +461,13 @@ subroutine atom_kb_psd_out_upf(iotape, fname,                            &
         write(iotape,'(a13)') "<PP_SPIN_ORB>"
           if(nproj > 0) then
             do np = 1,nproj
-              write(iotape,'("  <PP_RELBETA.",i1,"   index=''",i1,         &
+              write(iotape,'("  <PP_RELBETA.",i0,"   index=''",i0,         &
                  &  "''     lll=''",i1,"''     jjj=''",f3.1,"''/>")')      &
                     np,np,l_vnl(np),(UM*(2*l_vnl(np)+is_vnl(np)))/2
             enddo
           endif
           do np = 1,nchi
-            write(iotape,'("  <PP_RELWFC.",i1,"    index=''",i1,           &
+            write(iotape,'("  <PP_RELWFC.",i0,"    index=''",i0,           &
                &  "''     lchi=''",i1,"''    jchi=''",f3.1,"''/>")')       &
                   np,np,l_chi(np),(UM*(2*l_chi(np)+is_chi(np)))/2
           enddo

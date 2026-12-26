@@ -5,7 +5,7 @@
 !>
 !>  \author       Carlos Loia Reis, Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         1 November 2021, 22 December 2026.
+!>  \date         1 November 2021, 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
@@ -17,6 +17,7 @@ subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
 ! reference to the published paper. 30 November 2026. claude+JLM
 ! second pseudo-wave-function by outward integration (box state) and scaled.
 !   no node of the first orbital. 22 December 2026. claude
+! first orbital without extremum (fixed energy). 26 December 2026. claude
 
  implicit none
 
@@ -143,7 +144,26 @@ subroutine atom_psd_mrpp(ispp, nr, r, drdi, d2rodr,                      &
   else
     rzero = rz_all(nzero)
   endif
-  rextr = rx_all(nextr)
+
+! a function at a fixed energy (empty orbital) below the eigenvalue
+! may grow without a last extremum, rc must then be given (as in atom_psd_tm2)
+
+  if(nextr == 0) then
+    rextr = ZERO
+    if(rc <= rzero) then
+      write(6,*)
+      write(6,'("   Stopped in atom_psd_mrpp: the all-electron ",        &
+         &  "wave-function has no extremum")')
+      write(6,'("   (fixed energy?), give a core radius larger than ",  &
+         &  f8.3," for l = ",i2)') rzero, lo
+      write(6,*)
+
+      STOP
+
+    endif
+  else
+    rextr = rx_all(nextr)
+  endif
 
   deallocate(rz_all)
   deallocate(rx_all)

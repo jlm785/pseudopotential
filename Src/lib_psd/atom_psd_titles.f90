@@ -1,8 +1,8 @@
 !>  prepares the titles for the output files
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
-!>  \version      6.1.0
-!>  \date         1980s, 29 June 2021, 26 January 2026.
+!>  \version      6.2.1
+!>  \date         1980s, 26 January 2026, 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_titles(typ, vers, indv, no, zo,                      &
@@ -13,12 +13,14 @@ subroutine atom_psd_titles(typ, vers, indv, no, zo,                      &
 ! extracted from pseud2 code. JLM
 ! indv. 15 September 2021. JLM
 ! siestatitle. 26 January 2026. JLM
+! no room for g orbitals in siestatitle. 26 December 2026. claude
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
 
   integer, parameter                ::  lc = 4                           !  maximum valence angular momentum
+  integer, parameter                ::  LSIESTA = 3                      !  maximum l in siestatitle (70 characters, 17 for each l)
 
 ! input
 
@@ -147,7 +149,7 @@ subroutine atom_psd_titles(typ, vers, indv, no, zo,                      &
 
 !     second line for siesta
 
-      if(l < lmax+1) then
+      if(l < min(lmax,LSIESTA)+1) then
         itext=l*17
         write(siestatitle(itext+1:),'(a2,f5.2,"  r=",f5.2,"/")')             &
              orb, zelt, rc(l)
@@ -182,7 +184,7 @@ subroutine atom_psd_titles(typ, vers, indv, no, zo,                      &
 
 !     second line for siesta
 
-      if(l < lmax+1) then
+      if(l < min(lmax,LSIESTA)+1) then
         itext=l*17
         write(siestatitle(itext+1:),'(a2,f5.2,"  r=",f5.2,"/")')             &
              orb, zelt, rc(l)
@@ -219,7 +221,7 @@ subroutine atom_psd_titles(typ, vers, indv, no, zo,                      &
 
 !     second line for siesta (is zdown zup reversed?)
 
-      if(l < lmax+1) then
+      if(l < min(lmax,LSIESTA)+1) then
         itext=l*17
         write(siestatitle(itext+1:),'(a2,f4.2,1x,f4.2,1x,f4.2,"/")')     &
              orb, zeld, zelu, rc(l)

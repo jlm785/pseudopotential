@@ -6,7 +6,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         4 November 2021, 22 December 2026.
+!>  \date         4 November 2021, 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
@@ -17,6 +17,7 @@ subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
 ! deallocation, 19 May 2022. JLM
 ! reference to the published paper. 30 November 2026. claude+JLM
 ! analytic jacobian at every iteration. 22 December 2026. claude
+! message if the iterations diverged (ireturn = 22). 26 December 2026. claude
 
   implicit none
 
@@ -114,6 +115,20 @@ subroutine atom_psd_mrpp_eqsolve_rci(r, drdi, d2rodr, jrc, lo,           &
     write(6,*)
     write(6,*) '  stopped in atom_psd_mrpp_eqsolve_rci:'
     write(6,*) '  maximum number of iterations was exceeded', its, MAXITS
+
+    STOP
+
+  endif
+
+! the iterations diverged
+
+  if(ireturn == 22) then
+
+    write(6,*)
+    write(6,*) '  stopped in atom_psd_mrpp_eqsolve_rci:'
+    write(6,'("   the MRPP equations did not converge for l = ",i2,      &
+         &   ", reference energies ",2f10.4," Ry")') lo, ev1, ev2
+    write(6,*) '  try other reference energies or another core radius'
 
     STOP
 

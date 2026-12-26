@@ -458,16 +458,18 @@ at most four characters each, except the functional):
      offered in the interactive mode.
      \texttt{LDA}, \texttt{GGA} or \texttt{PBE} without the \texttt{xc} stop the program with a hint;
   \item \texttt{yes/no} forces using or not using the partial core correction
-     for exchange and correlation;
+     for exchange and correlation.  If it changes the choice of a tested pseudopotential
+     the program prints a warning, as the result was not tested;
   \item an argument with a \texttt{Z} as second character (\texttt{SZ/SZP/DZ/DZP})
      chooses the basis set, for details on the basis set see Section~\ref{sec:run-KB}
      and Section~\ref{sec:orbital};
   \item any other argument is the label of a tested pseudopotential, for example
-    \texttt{HARD} or \texttt{SOFT} for carbon, or \texttt{NONE} for the educated guess
+    \texttt{HARD} or \texttt{SOFT} for carbon, \texttt{HARD}, \texttt{SOFT} or \texttt{MRPP}
+    for tin, or \texttt{NONE} for the educated guess
     of the old tables (Section~\ref{sec:tested}).
 \end{itemize}
 For example \texttt{../atom\_all.exe C soft}, \texttt{../atom\_all.exe C HARD xcLDA},
-\texttt{../atom\_all.exe Si xcGGA} or \texttt{../atom\_all.exe C DZ none no}.
+\texttt{../atom\_all.exe Si xcGGA}, \texttt{../atom\_all.exe Sn MRPP} or \texttt{../atom\_all.exe C DZ none no}.
 If the label is not one of the tested pseudopotentials of that element the program
 lists the available ones and stops.  If the element has no tested pseudopotentials
 the label is ignored, with a message.
@@ -514,6 +516,25 @@ $d$ potential as local component, and a \texttt{SOFT} one, with $2s^2 2p^2$, cor
 of 1.50 ($s$) and 1.54 ($p$) bohr, no partial core correction and the $p$ potential as local component,
 both non-relativistic, while silicon has a relativistic \texttt{HARD} and a
 non-relativistic \texttt{SOFT} pseudopotential.
+
+The label \texttt{MRPP} is for a multiple reference pseudopotential, with a semicore and a
+valence orbital of the same angular momentum and two Kleinman-Bylander projectors for that
+channel (Section~\ref{sec:two-projectors}).
+For example, tin has the three types, all relativistic and with partial core correction:
+\begin{itemize}
+  \item \texttt{HARD} has the $4d$ orbital in the core, a $5s^2 5p^2 5d^0 4f^0$ reference
+    configuration, core radii of 2.30 ($s$, $p$, $f$) and 2.60 ($d$) bohr, and the
+    maximum of the semi-local potentials as local component;
+  \item \texttt{SOFT} also has the $4d$ orbital in the core, with $5s^2 5p^2 5d^0$, core radii of 2.80
+    ($s$, $p$) and 3.00 ($d$) bohr, and the $p$ potential as local component.  It has few
+    projectors (6 per atom without spin-orbit, instead of 16 for \texttt{HARD}), which is useful for large systems;
+  \item \texttt{MRPP} has the $4d$ orbital in the valence, with $5s^2 5p^2 4d^{10} 5d^0 4f^0$
+    (14~valence electrons), core radii of 2.29 ($s$, $p$, $f$) and 2.00 ($4d$ and $5d$) bohr, and
+    the $s$ potential as local component.  In LDA calculations of SnC it gives a better lattice
+    constant and better bands than \texttt{HARD}, but it needs a much larger plane-wave cutoff.
+    It was tested with the LDA and PBE functionals, but not with meta-GGAs.
+\end{itemize}
+
 The list for an element, with a short description of the tests, is shown when
 you are asked to choose (see below); all of them are in the file
 \texttt{Src/lib\_atom/atom\_p\_tbl\_tested.f90}.
@@ -547,9 +568,10 @@ and which exchange and correlation functional,
 and writes \texttt{atom.dat} with the parameters of the choices.
 Elements without tested pseudopotentials skip the first question.
 
-The choice is not written in \texttt{atom.dat}, as you can edit that file
+The label of the choice is written in the title of \texttt{atom.dat} (for example \texttt{var=SOFT}),
+but it is only used for the default of the partial core correction, as you can edit that file
 and the pseudopotential would no longer be the tested one.
-Instead, when the pseudopotential is constructed (\texttt{psd\_gen.exe}
+When the pseudopotential is constructed (\texttt{psd\_gen.exe}
 or \texttt{atom\_all.exe}) the parameters actually used are compared with those
 of the tested pseudopotentials of the element:
 the relativistic, spin-polarized or non-relativistic character of the calculation
@@ -563,6 +585,8 @@ core correction (Section~\ref{sec:cc}).
 The exchange and correlation functional is not compared, so you can generate the tested
 pseudopotential with another functional, for example \texttt{../atom\_all.exe C HARD xcGGA}
 (check with which functional it was tested).
+The fixed energies of empty orbitals (Section~\ref{sec:inputfile}) are also not compared;
+the tested pseudopotentials have none.
 The program reports the result,
 \begin{verbatim}
   The parameters are those of the tested pseudopotential C HARD
@@ -595,7 +619,7 @@ all-electron calculations
 The choice of the local component and the other parameters were not tested,
 hence the warning.
 
-The choice is written as \texttt{var=HARD/SOFT/$\ldots$} (or \texttt{var=NONE} if the pseudopotential
+The choice is written as \texttt{var=HARD/SOFT/MRPP/$\ldots$} (or \texttt{var=NONE} if the pseudopotential
 was not tested) in the title (first line) of \texttt{psd.pot}, after the configuration and core radii,
 and from there it goes to the titles of \textit{Xy}\texttt{\_POTKB\_F.DAT} and
 \texttt{pseudokb.dat} and to the \textit{Xy}\texttt{.psml} file.
@@ -873,6 +897,8 @@ value.
 
 The next question is about the partial core correction for exchange and correlation:
 the user is presented with the current situation and is asked if they want to change it.
+If \texttt{atom.dat} was written for a tested pseudopotential (Section~\ref{sec:tested}) the default is
+its choice, and a warning that changing it is strongly discouraged precedes the question.
 Next the user is asked if they want to change the radius where the partial core sets in.
 That radius $r_\text{pc}$ is the outermost point where the core electron density is
 $c_\text{fac}$ times the valence electron density,
@@ -1884,6 +1910,9 @@ J.~L.~Martins, Phys.\ Rev.\ B 68, 155111 (2003),\newline
 https://doi.org/10.1103/PhysRevB.68.155111.}.
 The second orbital is usually empty, and it may then have a fixed energy (third number of its
 line), for example a positive energy if it is not bound.
+If the two orbitals are not bound give them well separated fixed energies, as the
+two box states are almost the same function inside the core radius and the MRPP equations may not
+have a solution.  The program stops if they do not converge; try then other energies or core radius.
 \texttt{kb\_conv.exe} builds two Kleinman-Bylander projectors for that channel
 (see Section~\ref{sec:two-projectors}, page~\pageref{sec:two-projectors}).
 

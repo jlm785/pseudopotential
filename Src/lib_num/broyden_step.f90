@@ -39,6 +39,7 @@ subroutine broyden_step(n, x, fvec, tolf, r, np, lnewjac, ireturn)
 ! Copyright Jose Luis Martins/INESC-MN
 
 ! version 4.98
+! fvec out of range (or NaN) with a new jacobian, ireturn = 22. 26 December 2026. claude
 
   implicit none
 
@@ -86,6 +87,8 @@ subroutine broyden_step(n, x, fvec, tolf, r, np, lnewjac, ireturn)
 !   write(6,*) '  singular Jacobian in broyden_step'
 ! elseif(ireturn == 21) then
 !   write(6,*) '  r singular in broydn'
+! elseif(ireturn == 22) then
+!   write(6,*) '  diverged, fvec is out of range or NaN'
 ! endif
 
   
@@ -124,10 +127,12 @@ subroutine broyden_step(n, x, fvec, tolf, r, np, lnewjac, ireturn)
   real(REAL64), parameter    ::  EPS = 3.0E-16_REAL64
   real(REAL64), parameter    ::  TOLMIN = 1.E-12_REAL64, TOLX = EPS
   real(REAL64), parameter    ::  STPMX = 100.0_REAL64
+  real(REAL64), parameter    ::  FMAX = 1.0E20_REAL64                    !  maximum acceptable abs(fvec(i))
 
 ! counters
 
   integer         ::  i, j, k
+  integer         ::  ninside
 
 ! half norm squared of fvec
 
@@ -143,7 +148,23 @@ subroutine broyden_step(n, x, fvec, tolf, r, np, lnewjac, ireturn)
     lexitline = .TRUE.
 
 !   a new jacobian was calculated
-    
+
+!   counts the fvec inside the acceptable range, as comparisons with
+!   a NaN are false and it would be taken for a solution below.
+!   (in the linesearch a bad fvec only reduces the step)
+
+    ninside = 0
+    do i = 1,n
+      if(abs(fvec(i)) < FMAX) ninside = ninside + 1
+    enddo
+
+    if(ninside < n) then
+
+      ireturn = 22
+
+      return
+
+    endif
 
     test = ZERO
     do i = 1,n
