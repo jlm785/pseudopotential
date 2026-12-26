@@ -1,14 +1,15 @@
 !>  Manages the pseudopotential generation toolchain
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.1.0
-!>  \date         22 June 2021, 26 January 2026.
+!>  \version      6.2.1
+!>  \date         22 June 2021, 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 program psd_gen
 
 ! names files, bit rot of files. 26 January 2026. JLM
 ! tapes >= 10 consistent with the other programs. 7 November 2026. claude+JLM
+! core correction of the tested pseudopotential as default. 26 December 2026. claude
 
   implicit none
 
@@ -53,6 +54,7 @@ program psd_gen
 
   integer                           ::  ifcore                           !  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended
   integer               ::  ifcore_atm, ifcore_dat, ifcore_tab
+  character(len=4)      ::  vtested                                     !  label of the tested pseudopotential named in atom.dat, 'NONE' if none
 
   logical                           ::  lint                             !  interactive run
 
@@ -93,12 +95,12 @@ program psd_gen
   endif
 
   call atom_psd_ifcore(ioread, filein, ioae, fileae,                     &
-           ifcore_atm, ifcore_dat, ifcore_tab)
+           ifcore_atm, ifcore_dat, ifcore_tab, vtested)
 
   if(lint) then
 
     call atom_psd_change_ifcore(ifcore_atm, ifcore_dat, ifcore_tab,      &
-           ifcore)
+           vtested, ifcore)
 
   else
 

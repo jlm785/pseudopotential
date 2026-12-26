@@ -27,6 +27,7 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
 ! Si, Ge. 14 November 2026. JLM+claude
 ! ispp, relativistic or not. 15 November 2026. JLM+claude
 ! Sn, with the new type MRPP. 26 December 2026. claude
+! no, lo, zo dimensioned 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
 
 ! 'MRPP' (multiple reference pseudopotential) has two valence orbitals
 ! with the same l, a semicore and a valence one, that share the core
@@ -55,9 +56,9 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
   character(len=1), intent(out)     ::  ispp                             !<  ' ' non-relativistic, 'r' relativistic
   integer, intent(out)              ::  ncore                            !<  number of core orbitals
   integer, intent(out)              ::  nval                             !<  number of valence orbitals
-  integer, intent(out)              ::  no(LC+1)                         !<  principal quantum numbers of the valence configuration
-  integer, intent(out)              ::  lo(LC+1)                         !<  angular momenta of the valence configuration
-  real(REAL64), intent(out)         ::  zo(LC+1)                         !<  occupation
+  integer, intent(out)              ::  no(2*LC+1)                       !<  principal quantum numbers of the valence configuration
+  integer, intent(out)              ::  lo(2*LC+1)                       !<  angular momenta of the valence configuration
+  real(REAL64), intent(out)         ::  zo(2*LC+1)                       !<  occupation
   real(REAL64), intent(out)         ::  rc(0:LC)                         !<  core radii for angular momentum l
   character(len=2), intent(out)     ::  pcc                              !<  no pcc: pg; pcc: pe.
   real(REAL64), intent(out)         ::  cfac                             !<  criteria for pseudo-core charge (if pcc = pe)
@@ -88,7 +89,7 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
   ispp = ' '
   ncore = 0
   nval = 0
-  do i = 1,LC+1
+  do i = 1,2*LC+1
     no(i) = 0
     lo(i) = 0
     zo(i) = ZERO

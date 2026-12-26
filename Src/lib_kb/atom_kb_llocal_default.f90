@@ -4,8 +4,8 @@
 !>  its local component is used, otherwise the one from the old table.
 !>
 !>  \author       claude
-!>  \version      6.2.0
-!>  \date         12 November 2026. 15 November 2026.
+!>  \version      6.2.1
+!>  \date         12 November 2026. 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_llocal_default(nameat, llocal,                       &
@@ -13,6 +13,7 @@ subroutine atom_kb_llocal_default(nameat, llocal,                       &
 
 ! Written 12 November 2026. JLM+claude
 ! ispp argument of atom_p_tbl_tested. 15 November 2026. claude
+! no, lo, zo dimensioned 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
 
   implicit none
 
@@ -47,8 +48,8 @@ subroutine atom_kb_llocal_default(nameat, llocal,                       &
   character(len=1)                  ::  ispp
 
   integer                           ::  ncore, nval
-  integer                           ::  no(LC+1), lo(LC+1)
-  real(REAL64)                      ::  zo(LC+1)
+  integer                           ::  no(2*LC+1), lo(2*LC+1)
+  real(REAL64)                      ::  zo(2*LC+1)
   real(REAL64)                      ::  rc(0:LC)
   character(len=2)                  ::  pcc
   real(REAL64)                      ::  cfac, rcfac

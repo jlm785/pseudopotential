@@ -2,8 +2,8 @@
 !>  and the atomic ground state valence configuration.
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.0.7
-!>  \date         12 July 2021, 21 December 2021
+!>  \version      6.2.1
+!>  \date         12 July 2021, 26 December 2026
 !>  \copyright    GNU Public License v2
 
 subroutine atom_p_tbl_config(name, ncore, nval, no, lo, zo, jhard)
@@ -22,6 +22,7 @@ subroutine atom_p_tbl_config(name, ncore, nval, no, lo, zo, jhard)
 
 ! cleanup and new interface, July 2019. JLM
 ! jhard replace nval2. 21 December 2021. JLM
+! no, lo, zo dimensioned 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
 
   implicit none
 
@@ -37,9 +38,9 @@ subroutine atom_p_tbl_config(name, ncore, nval, no, lo, zo, jhard)
 
   integer, intent(out)              ::  ncore                            !<  canonical number of core orbitals
   integer, intent(out)              ::  nval                             !<  canonical number of interesting valence orbitals
-  integer, intent(out)              ::  no(LC+1)                         !<  principal quantum numbers of the configuration
-  integer, intent(out)              ::  lo(LC+1)                         !<  angular momenta of the configuration
-  real(REAL64), intent(out)         ::  zo(LC+1)                         !<  occupation
+  integer, intent(out)              ::  no(2*LC+1)                       !<  principal quantum numbers of the configuration
+  integer, intent(out)              ::  lo(2*LC+1)                       !<  angular momenta of the configuration
+  real(REAL64), intent(out)         ::  zo(2*LC+1)                       !<  occupation
 
 ! parameter
 

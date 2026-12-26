@@ -5,11 +5,12 @@
 !>  correction come from a tested pseudopotential (atom_p_tbl_tested)
 !>  if there is one, otherwise from the old tables (educated guess,
 !>  ground state configuration, non-relativistic up to Ca,
-!>  relativistic above).
+!>  relativistic above).  The label of a tested pseudopotential is
+!>  written in the title (var=, as in psd.pot).
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         22 June 2021, 27 March 2026, 15 November 2026.
+!>  \version      6.2.1
+!>  \date         22 June 2021, 27 March 2026, 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
@@ -25,13 +26,15 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
 ! confidence on core radii only printed by atom_psd_tested_match. 12 November 2026. claude
 ! icorr is an argument. 14 November 2026. claude
 ! ispp from the tested pseudopotential. 15 November 2026. claude
+! MXDVAL = 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
+! label of the tested pseudopotential in the title, for atom_psd_ifcore. 26 December 2026. claude
 
   implicit none
 
   integer, parameter          :: REAL64 = selected_real_kind(12)
 
   integer, parameter          :: LC = 4                                  !  maximum angular momentum in the tables
-  integer, parameter          :: MXDVAL = LC + 1                         !  maximum number of valence orbitals in the tables
+  integer, parameter          :: MXDVAL = 2*LC + 1                       !  maximum number of valence orbitals in the tables (MRPP: two with the same l)
   integer, parameter          :: MXDVAR = 9                              !  maximum number of tested pseudopotentials of an element
 
 ! input
@@ -168,9 +171,15 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
   call zedate(bdate)
 
   ititle(1) = '     '//nameat//'   '
-  ititle(2) = '   file ge'
-  ititle(3) = 'nerated by'
-  ititle(4) = ' atm_write'
+  if(vuse /= 'NONE') then
+    ititle(2) = ' var='//vuse//' '
+    ititle(3) = 'generated '
+    ititle(4) = 'atm_write '
+  else
+    ititle(2) = '   file ge'
+    ititle(3) = 'nerated by'
+    ititle(4) = ' atm_write'
+  endif
   ititle(5) = ' '//bdate
 
   call atom_atm_default_mesh(rmax, aa, bb)

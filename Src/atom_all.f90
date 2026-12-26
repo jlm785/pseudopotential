@@ -18,6 +18,7 @@ program atom_all
 ! choice of exchange and correlation functional (xcLDA/xcGGA). 14 November 2026. JLM+claude
 ! question of rpoint in atom_plot_ln_rpoint, with the core radii as suggestion. 30 November 2026. claude+JLM
 ! MRPP in the help. 26 December 2026. claude
+! core correction of the tested pseudopotential as default, warning if changed. 26 December 2026. claude
 
   implicit none
 
@@ -109,6 +110,7 @@ program atom_all
 
   integer                           ::  ifcore                           !  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended
   integer                           ::  ifcore_atm, ifcore_dat, ifcore_tab
+  character(len=4)                  ::  vtested                          !  label of the tested pseudopotential named in atom.dat, 'NONE' if none
 
   logical                           ::  lkb                              !  If KB results are included in the plots
   real(REAL64)                      ::  rpoint                           !  radius where log derivatives are calculated
@@ -408,12 +410,12 @@ program atom_all
   endif
 
   call atom_psd_ifcore(ioread, filein, ioae, fileae,                     &
-           ifcore_atm, ifcore_dat, ifcore_tab)
+           ifcore_atm, ifcore_dat, ifcore_tab, vtested)
 
   if(lint) then
 
     call atom_psd_change_ifcore(ifcore_atm, ifcore_dat, ifcore_tab,      &
-           ifcore)
+           vtested, ifcore)
 
   else
 
@@ -425,6 +427,19 @@ program atom_all
 
     if(pccin == 'yes') ifcore = 1
     if(pccin == 'no ') ifcore = 0
+
+!   strong warning if the argument changes the core correction of a
+!   tested pseudopotential
+
+    if(pccin /= '   ' .and. vtested /= 'NONE' .and.                      &
+                                         ifcore /= ifcore_tab) then
+      write(6,*)
+      write(6,'("  WARNING: the argument ",a," changes the partial ",    &
+           &   "core correction of the tested pseudopotential ",a4)')    &
+           trim(pccin), vtested
+      write(6,*) '  The pseudopotential was NOT tested.  This is strongly discouraged.'
+      write(6,*)
+    endif
 
   endif
 

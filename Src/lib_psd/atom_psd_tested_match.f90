@@ -3,8 +3,8 @@
 !>
 !>
 !>  \author       claude
-!>  \version      6.2.0
-!>  \date         12 November 2026. 15 November 2026.
+!>  \version      6.2.1
+!>  \date         12 November 2026. 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_psd_tested_match(iowrite, nameat,                       &
@@ -17,6 +17,7 @@ subroutine atom_psd_tested_match(iowrite, nameat,                       &
 ! cfactau compared, table values in local variables. 12 November 2026. claude
 ! message also to the default output (unit 6), contained tested_match_print. 12 November 2026. claude
 ! ispp compared. 15 November 2026. JLM+claude
+! no_t, lo_t, zo_t dimensioned 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
 
 ! Compared: relativistic or not (ispp), valence configuration (n, l
 ! and occupation summed over spin or j), core radii of the valence l,
@@ -85,8 +86,8 @@ subroutine atom_psd_tested_match(iowrite, nameat,                       &
 
   character(len=1)                  ::  ispp_t                           !  values in table
   integer                           ::  ncore_t, nval_t
-  integer                           ::  no_t(LC+1), lo_t(LC+1)
-  real(REAL64)                      ::  zo_t(LC+1)
+  integer                           ::  no_t(2*LC+1), lo_t(2*LC+1)
+  real(REAL64)                      ::  zo_t(2*LC+1)
   real(REAL64)                      ::  rc_t(0:LC)
   character(len=2)                  ::  pcc_t
   real(REAL64)                      ::  cfac_t, rcfac_t, cfactau_t
