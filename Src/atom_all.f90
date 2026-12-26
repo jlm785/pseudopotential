@@ -2,7 +2,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         21 October 2021. 26 January 2026. 30 November 2026.
+!>  \date         21 October 2021. 26 January 2026. 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 program atom_all
@@ -17,6 +17,7 @@ program atom_all
 ! rpoint from the core radii before rounding to the grid. 12 November 2026. claude
 ! choice of exchange and correlation functional (xcLDA/xcGGA). 14 November 2026. JLM+claude
 ! question of rpoint in atom_plot_ln_rpoint, with the core radii as suggestion. 30 November 2026. claude+JLM
+! MRPP in the help. 26 December 2026. claude
 
   implicit none
 
@@ -207,9 +208,11 @@ program atom_all
       write(6,*)
       write(6,*) '  SZ/DZ/DZP/... for choice of basis set.'
       write(6,*)
-      write(6,*) '  the label of a tested pseudopotential (HARD, SOFT,...),'
+      write(6,*) '  the label of a tested pseudopotential (HARD, SOFT, MRPP,...),'
       write(6,*) '  or NONE for the old tables (educated guess).'
       write(6,*) '  The default is the first tested pseudopotential.'
+      write(6,*) '  MRPP (multiple reference) has semicore and valence orbitals'
+      write(6,*) '  with the same l and two KB projectors for that l.'
       write(6,*)
       write(6,*) '  xcLDA/xcGGA for the LDA (Ceperley-Alder) or GGA (PBE)'
       write(6,*) '  exchange and correlation functional. The default is LDA.'

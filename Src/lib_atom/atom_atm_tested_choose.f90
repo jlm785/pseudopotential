@@ -3,14 +3,15 @@
 !>  The default (empty line or end of input) is the first tested pseudopotential.
 !>
 !>  \author       claude
-!>  \version      6.2.0
-!>  \date         12 November 2026. 15 November 2026.
+!>  \version      6.2.1
+!>  \date         12 November 2026. 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_tested_choose(nameat, vtype)
 
 ! Written 12 November 2026. JLM+claude
 ! ispp argument of atom_p_tbl_tested. 15 November 2026. claude
+! explains the label MRPP. 26 December 2026. claude
 
   implicit none
 
@@ -82,6 +83,14 @@ subroutine atom_atm_tested_choose(nameat, vtype)
   write(6,'(4x,i2,3x,"NONE",3x,"old tables, core radii: ",a)')           &
        nvar+1, trim(status)
   write(6,*)
+  do k = 1,nvar
+    if(vlist(k) == 'MRPP') then
+      write(6,'("  MRPP: multiple reference, semicore and valence ",     &
+           &   "orbitals")')
+      write(6,'("        with the same l, two KB projectors for that l")')
+      write(6,*)
+    endif
+  enddo
   write(6,'("  Enter your choice (default 1)")')
   write(6,*)
 

@@ -3,7 +3,7 @@
 !>  correction and local component of the Kleinman-Bylander form.
 !>
 !>  An element may have several tested pseudopotentials identified by
-!>  a label ('HARD', 'SOFT',...), the first one is the default.
+!>  a label ('HARD', 'SOFT', 'MRPP',...), the first one is the default.
 !>  If an element has none (nvar = 0) the old tables (atom_p_tbl_config,
 !>  atom_p_tbl_psd_tm2, atom_p_tbl_psd_pcc, atom_p_tbl_kb_local)
 !>  provide an educated guess.
@@ -14,8 +14,8 @@
 !>  cannot be used as labels.
 !>
 !>  \author       Jose Luis Martins+claude
-!>  \version      6.2.0
-!>  \date         12 November 2026. 15 November 2026.
+!>  \version      6.2.1
+!>  \date         12 November 2026. 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
@@ -26,6 +26,11 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
 ! Written 12 November 2026. JLM+claude
 ! Si, Ge. 14 November 2026. JLM+claude
 ! ispp, relativistic or not. 15 November 2026. JLM+claude
+! Sn, with the new type MRPP. 26 December 2026. claude
+
+! 'MRPP' (multiple reference pseudopotential) has two valence orbitals
+! with the same l, a semicore and a valence one, that share the core
+! radius rc(l), and two Kleinman-Bylander projectors for that l.
 
   implicit none
 
@@ -267,6 +272,105 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
       cfactau = 8*ONE
       llocal = 1
       status = 'germanium  PRB 52 13283 (1995)'
+
+    endif
+
+
+  elseif (name == 'Sn') then
+
+
+    nvar = 3
+    vtab(1) = 'HARD'
+    vtab(2) = 'SOFT'
+    vtab(3) = 'MRPP'
+
+    if(vtype == 'HARD') then
+
+      lfound = .TRUE.
+      ispp = 'r'
+      ncore = 9
+      nval = 4
+      no(1) = 5
+      lo(1) = 0
+      zo(1) = 2*ONE
+      no(2) = 5
+      lo(2) = 1
+      zo(2) = 2*ONE
+      no(3) = 5
+      lo(3) = 2
+      zo(3) = 0*ONE
+      no(4) = 4
+      lo(4) = 3
+      zo(4) = 0*ONE
+      rc(0) = 2.30_REAL64
+      rc(1) = 2.30_REAL64
+      rc(2) = 2.60_REAL64
+      rc(3) = 2.30_REAL64
+      pcc = 'pe'
+      cfac = ONE
+      rcfac = ZERO
+      cfactau = 8*ONE
+      llocal = -1
+      status = 'LAPW comparison               '
+
+    elseif(vtype == 'SOFT') then
+
+      lfound = .TRUE.
+      ispp = 'r'
+      ncore = 9
+      nval = 3
+      no(1) = 5
+      lo(1) = 0
+      zo(1) = 2*ONE
+      no(2) = 5
+      lo(2) = 1
+      zo(2) = 2*ONE
+      no(3) = 5
+      lo(3) = 2
+      zo(3) = 0*ONE
+      rc(0) = 2.80_REAL64
+      rc(1) = 2.80_REAL64
+      rc(2) = 3.00_REAL64
+      pcc = 'pe'
+      cfac = ONE
+      rcfac = ZERO
+      cfactau = 8*ONE
+      llocal = 1
+      status = 'LAPW comparison               '
+
+    elseif(vtype == 'MRPP') then
+
+!     4d and 5d: two references of the d channel (MRPP, two d projectors)
+
+      lfound = .TRUE.
+      ispp = 'r'
+      ncore = 8
+      nval = 5
+      no(1) = 5
+      lo(1) = 0
+      zo(1) = 2*ONE
+      no(2) = 5
+      lo(2) = 1
+      zo(2) = 2*ONE
+      no(3) = 4
+      lo(3) = 2
+      zo(3) = 10*ONE
+      no(4) = 5
+      lo(4) = 2
+      zo(4) = 0*ONE
+      no(5) = 4
+      lo(5) = 3
+      zo(5) = 0*ONE
+      rc(0) = 2.29_REAL64
+      rc(1) = 2.29_REAL64
+      rc(2) = 2.00_REAL64
+      rc(3) = 2.29_REAL64
+      pcc = 'pe'
+      cfac = ONE
+      rcfac = ZERO
+      cfactau = ONE
+      llocal = 0
+      status = 'LAPW comparison, SnC and Sn   '
 
     endif
 
