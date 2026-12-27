@@ -586,7 +586,7 @@ The exchange and correlation functional is not compared, so you can generate the
 pseudopotential with any, for example \texttt{../atom\_all.exe C HARD xcGGA},
 as pseudopotentials were tested with several functionals.
 The fixed energies of empty orbitals (Section~\ref{sec:inputfile}) are also checked,
-the tested pseudopotentials have none, so the code will report pseudopotential generated with a fixed energy
+the tested pseudopotentials have none, so the code will report a pseudopotential generated with a fixed energy
 as not tested.
 The program reports the result,
 \begin{verbatim}
@@ -605,8 +605,10 @@ or, for elements without tested pseudopotentials,
   core radii: hard guess, test local and other choices
 \end{verbatim}
 Any change of a tested pseudopotential, a core radius or the relativistic flag in
-\texttt{atom.dat} or the
-partial core correction forced with \texttt{yes/no}, gives a pseudopotential that was not tested.
+\texttt{atom.dat}, the partial core correction forced with \texttt{yes/no}, or an
+answer to the questions of the interactive programs, gives a pseudopotential that was not tested.
+The values are compared, not the answers, so if you ask to change a parameter and
+enter the value it already had the pseudopotential is still the tested one.
 
 When the pseudopotential was not tested, the last line gives the confidence on the
 core radii of the old table, if those are the radii used (otherwise it says that the
@@ -630,6 +632,11 @@ kinetic energy cutoffs in Hartree (Section~\ref{sec:kb-cutoffs}),
 \texttt{kb\_conv.exe} reads it from \texttt{psd.pot} and uses the local component of the
 tested pseudopotential, or the one of the old table (not tested) if the
 pseudopotential was not tested.
+If you changed a tested pseudopotential the title of \texttt{psd.pot} has, for example,
+\texttt{var=NONE from=SOFT}, and the default is still the local component of that
+tested pseudopotential.
+If you choose another local component the label is changed to \texttt{var=NONE} in the files
+written by \texttt{kb\_conv.exe} (the semi-local pseudopotential in \texttt{psd.pot} is still the tested one).
 Files \texttt{psd.pot} written by older versions of the code have no label and are
 treated as not tested.
 
