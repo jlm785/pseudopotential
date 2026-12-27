@@ -9,7 +9,7 @@
 
 subroutine atom_psd_tested_match(iowrite, nameat,                       &
       ispp, norb, ncore, no, lo, zo,                                    &
-      rc, ifcore, cfac, rcfac, cfactau,                                 &
+      evi, rc, ifcore, cfac, rcfac, cfactau,                            &
       label, nvar, vlist, status, lrctab,                               &
       mxdorb, mxdlc, mxdvar)
 
@@ -17,13 +17,16 @@ subroutine atom_psd_tested_match(iowrite, nameat,                       &
 ! cfactau compared, table values in local variables. 12 November 2026. claude
 ! message also to the default output (unit 6), contained tested_match_print. 12 November 2026. claude
 ! ispp compared. 15 November 2026. JLM+claude
+! fixed energies of empty orbitals, none in the tested ones. 26 December 2026. claude
 ! no_t, lo_t, zo_t dimensioned 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
 
 ! Compared: relativistic or not (ispp), valence configuration (n, l
 ! and occupation summed over spin or j), core radii of the valence l,
 ! partial core correction and, if it is used, cfac and rcfac, and
 ! cfactau (the core kinetic energy density correction is independent
-! of the core charge one).
+! of the core charge one).  The tested pseudopotentials have no fixed
+! energies of empty orbitals.
+! The local component is compared later, in atom_kb_tested_match.
 ! Not compared: exchange and correlation, number of core orbitals
 ! (fixed by the valence configuration).
 !
@@ -55,6 +58,7 @@ subroutine atom_psd_tested_match(iowrite, nameat,                       &
   integer, intent(in)               ::  no(mxdorb)                       !<  principal quantum number n
   integer, intent(in)               ::  lo(mxdorb)                       !<  angular quantum number l
   real(REAL64), intent(in)          ::  zo(mxdorb)                       !<  orbital occupation
+  real(REAL64), intent(in)          ::  evi(mxdorb)                      !<  fixed energy of an empty orbital (zero if not fixed)
 
   real(REAL64), intent(in)          ::  rc(0:mxdlc)                      !<  core radius r_c(l) (before rounding to the grid)
   integer, intent(in)               ::  ifcore                           !<  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended
@@ -104,6 +108,7 @@ subroutine atom_psd_tested_match(iowrite, nameat,                       &
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64
   real(REAL64), parameter    ::  EPS = 0.001_REAL64                      !  tolerance for occupations and cfac
+  real(REAL64), parameter    ::  EPSEV = 1.0E-20_REAL64                  !  zero for the fixed energies
   real(REAL64), parameter    ::  EPSRC = 0.005_REAL64                    !  tolerance for core radii
 
 ! counters
@@ -166,6 +171,10 @@ subroutine atom_psd_tested_match(iowrite, nameat,                       &
         mxdvar)
 
     lmatch = lfound .and. nval_t == nval .and. ispp == ispp_t
+
+    do i = ncore+1,norb
+      if(abs(evi(i)) > EPSEV) lmatch = .FALSE.
+    enddo
 
     if(lmatch) then
       do j = 1,nval_t

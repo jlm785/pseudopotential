@@ -1,7 +1,8 @@
 !>  Default local component of the Kleinman-Bylander pseudopotential.
 !>  If the label written by atom_psd_sub in the title of the real space
 !>  pseudopotential file (psd.pot) identifies a tested pseudopotential
-!>  its local component is used, otherwise the one from the old table.
+!>  its local component is used, also if the pseudopotential was changed
+!>  (var=NONE from=label), otherwise the one from the old table.
 !>
 !>  \author       claude
 !>  \version      6.2.1
@@ -14,6 +15,7 @@ subroutine atom_kb_llocal_default(nameat, llocal,                       &
 ! Written 12 November 2026. JLM+claude
 ! ispp argument of atom_p_tbl_tested. 15 November 2026. claude
 ! no, lo, zo dimensioned 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
+! local component also for a changed pseudopotential (from=). 26 December 2026. claude
 
   implicit none
 
@@ -45,6 +47,7 @@ subroutine atom_kb_llocal_default(nameat, llocal,                       &
   integer                           ::  nvar                             !  number of tested pseudopotentials
   character(len=4)                  ::  vlist(MXDVAR)                    !  labels of tested pseudopotentials
   logical                           ::  lfound
+  logical                           ::  lchanged                         !  the tested pseudopotential was changed
   character(len=1)                  ::  ispp
 
   integer                           ::  ncore, nval
@@ -76,6 +79,14 @@ subroutine atom_kb_llocal_default(nameat, llocal,                       &
   label = 'NONE'
   if(ios == 0 .and. psdtitle(11)(2:5) == 'var=') label = psdtitle(11)(6:9)
 
+! a changed pseudopotential keeps the local component of the tested one
+
+  lchanged = .FALSE.
+  if(ios == 0 .and. label == 'NONE' .and. psdtitle(12)(2:6) == 'from=') then
+    label = psdtitle(12)(7:10)
+    lchanged = .TRUE.
+  endif
+
   lfound = .FALSE.
   if(label /= 'NONE') then
     call atom_p_tbl_tested(nameat, label, nvar, vlist, lfound,           &
@@ -85,7 +96,11 @@ subroutine atom_kb_llocal_default(nameat, llocal,                       &
   endif
 
   write(iowrite,*)
-  if(lfound) then
+  if(lfound .and. lchanged) then
+    write(iowrite,'("  Local potential l = ",i2," of the tested ",       &
+         &   "pseudopotential ",a,1x,a4,", but this one was changed ",   &
+         &   "and not tested")') llocal, trim(adjustl(nameat)), label
+  elseif(lfound) then
     write(iowrite,'("  Local potential l = ",i2," of the tested ",       &
          &   "pseudopotential ",a,1x,a4)') llocal,                       &
              trim(adjustl(nameat)), label

@@ -4,7 +4,7 @@
 !>
 !>  \author       Norm Troullier, J.L.Martins
 !>  \version      6.2.1
-!>  \date         November 90, May 2012, 23 December 2026.
+!>  \date         November 90, May 2012, 26 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
@@ -51,7 +51,7 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
 ! in the UPF and psml files (wave-function and valence configuration)
 ! if it is occupied or bound.  An empty unbound orbital (a state of the
 ! box) is not written.
-
+! label NONE if llocal is not the one of the tested pseudopotential. 26 December 2026. claude
 
   implicit none
 
@@ -311,6 +311,10 @@ subroutine atom_kb_sub(llocal, nql, delql, nqbas, delqbas,               &
          zo, rc, rpsi(:,:,0),                                            &
          nref, evref, lfix, nqref, zoref,                                &
          lmax_pot, mxdnr, mxdl)
+
+! the label of the title is NONE if the local potential is not the tested one
+
+  call atom_kb_tested_match(iowrite, nameat, llocal, psdtitle)
 
   write(iowrite,*)
   write(iowrite,'("   The semi-local pseudopotential for ",a2,           &

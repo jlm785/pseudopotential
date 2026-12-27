@@ -2,10 +2,10 @@
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         April 1990, 24 March 2026, 22 December 2026.
+!>  \date         April 1990, 24 March 2026, 26 December 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
+subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci, vfrom,   &
          iowrite, ioae, fileae,                                          &
          iopsd, filepsd, ioreal, filereal, sfileparsec, sfilesiesta,     &
          ioplot, fileplot)
@@ -26,6 +26,8 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
 ! valence charge and kinetic energy densities for the plots. 16 November 2026. claude+JLM
 ! form of the partial core kinetic energy density (atom_psd_partial_core), always 'r2r4'. 17 November 2026. claude+JLM
 ! empty orbitals with a fixed energy (atom.dat) are pseudized at that energy, which is written to psd.pot. 22 December 2026. claude
+! a pseudopotential with fixed energies is not a tested one. 26 December 2026. claude
+! original label of a changed pseudopotential in psdtitle(12). 26 December 2026. claude
 
 
   implicit none
@@ -53,6 +55,8 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
 
   integer, intent(in)               ::  ioplot                           !<  default tape for plot file
   character(len=*), intent(in)      ::  fileplot                         !<  name of default tape for plot file
+
+  character(len=4), intent(in)      ::  vfrom                            !<  label of the tested pseudopotential named in atom.dat, 'NONE' if none
 
   real(REAL64), intent(inout)       ::  rc(0:MXDLC)                      !<  core radius r_c(l).  Rounded up.
   integer , intent(in)              ::  ifcore                           !<  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended.
@@ -232,14 +236,6 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
     evi(j) = ZERO
   enddo
 
-! identifies tested pseudopotentials (before rc is rounded to the grid)
-
-  call atom_psd_tested_match(iowrite, nameat,                           &
-      ispp, norb, ncore, no, lo, zo,                                    &
-      rc, ifcore, cfac, rcfac, cfactau,                                 &
-      label, nvar, vlist, status, lrctab,                               &
-      mxdorb, MXDLC, MXDVAR)
-
 ! fills indv, indx
 
   allocate(indv(0:MXDLC,-1:1))
@@ -316,6 +312,16 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
     endif
   enddo
   enddo
+
+
+! identifies tested pseudopotentials (before rc is rounded to the grid,
+! after the fixed energies are identified)
+
+  call atom_psd_tested_match(iowrite, nameat,                           &
+      ispp, norb, ncore, no, lo, zo,                                    &
+      evi, rc, ifcore, cfac, rcfac, cfactau,                            &
+      label, nvar, vlist, status, lrctab,                               &
+      mxdorb, MXDLC, MXDVAR)
 
 
 ! generates screened pseudopotential
@@ -479,6 +485,10 @@ subroutine atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, lrci,          &
 ! label of the tested pseudopotential (fields 1-10 are used by atom_psd_titles)
 
   write(psdtitle(11),'(" var=",a4,1x)') label
+
+! if it was changed, the tested pseudopotential it comes from (kb_conv uses its local component)
+
+  if(label == 'NONE' .and. vfrom /= 'NONE') write(psdtitle(12),'(" from=",a4)') vfrom
 
   call atom_psd_out_unfmt(iopsd, filepsd, nameat,                        &
       icorr, irel, nicore, iray, psdtitle,                               &

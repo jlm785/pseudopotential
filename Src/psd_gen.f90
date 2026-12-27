@@ -54,7 +54,8 @@ program psd_gen
 
   integer                           ::  ifcore                           !  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended
   integer               ::  ifcore_atm, ifcore_dat, ifcore_tab
-  character(len=4)      ::  vtested                                     !  label of the tested pseudopotential named in atom.dat, 'NONE' if none
+  character(len=4)      ::  vtested                                     !  label of the tested pseudopotential named in atom.dat, 'NONE' if none or if its core radii were changed
+  character(len=4)      ::  vfrom                                       !  the same, also if it was changed
 
   logical                           ::  lint                             !  interactive run
 
@@ -94,8 +95,8 @@ program psd_gen
 
   endif
 
-  call atom_psd_ifcore(ioread, filein, ioae, fileae,                     &
-           ifcore_atm, ifcore_dat, ifcore_tab, vtested)
+  call atom_psd_ifcore(ioread, filein, ioae, fileae, rc,                 &
+           ifcore_atm, ifcore_dat, ifcore_tab, vtested, vfrom)
 
   if(lint) then
 
@@ -120,7 +121,7 @@ program psd_gen
 
 ! constructs the pseudopotential
 
-  call atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, .FALSE.,           &
+  call atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, .FALSE., vfrom,    &
          iowrite, ioae, fileae,                                          &
          iopsd, filepsd, ioreal, filereal, sfileparsec, sfilesiesta,     &
          ioplot, fileplot)

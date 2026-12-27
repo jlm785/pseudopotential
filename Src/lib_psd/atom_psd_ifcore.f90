@@ -2,17 +2,19 @@
 !>  If the title of atom.dat names a tested pseudopotential (var=,
 !>  written by atom_atm_write_sub) the table recommendation is the one
 !>  of that tested pseudopotential, otherwise the one of the old table.
+!>  The label is NONE if the core radii are no longer the tested ones.
 !>
 !>  \author       Jose Luis Martins
 !>  \version      6.2.1
 !>  \date         23 September 2021. 26 December 2026.
 !>  \copyright    GNU Public License v2
 
-subroutine atom_psd_ifcore(ioread, filein, ioae, fileae,                 &
-           ifcore_atm, ifcore_dat, ifcore_tab, label)
+subroutine atom_psd_ifcore(ioread, filein, ioae, fileae, rc,             &
+           ifcore_atm, ifcore_dat, ifcore_tab, label, label_ini)
 
 ! recommendation of the tested pseudopotential named in the title
-! of atom.dat, label. 26 December 2026. claude
+!    of atom.dat, label. 26 December 2026. claude
+! label NONE if the core radii were changed, label_ini. 26 December 2026. claude
 
   implicit none
 
@@ -30,12 +32,15 @@ subroutine atom_psd_ifcore(ioread, filein, ioae, fileae,                 &
   integer, intent(in)               ::  ioae                             !<  default tape for writing
   character(len=*), intent(in)      ::  fileae                           !<  name of default tape for all-electron results
 
+  real(REAL64), intent(in)          ::  rc(0:LC)                         !<  core radius r_c(l), after the changes of the user
+
 ! output
 
   integer, intent(out)              ::  ifcore_atm                       !<  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended. From filein
   integer, intent(out)              ::  ifcore_dat                       !<  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended. From fileae
   integer, intent(out)              ::  ifcore_tab                       !<  0: no partial core correction; 1 : xc partial core correction; 2 : not recommended. From the tested pseudopotential or p_tbl_psd_pcc
-  character(len=4), intent(out)     ::  label                            !<  label of the tested pseudopotential named in the title of filein, 'NONE' if none
+  character(len=4), intent(out)     ::  label                            !<  label of the tested pseudopotential named in the title of filein, 'NONE' if none or if its core radii were changed
+  character(len=4), intent(out)     ::  label_ini                        !<  label of the tested pseudopotential named in the title of filein, 'NONE' if none, also if it was changed
 
 ! local variables
 
@@ -56,11 +61,19 @@ subroutine atom_psd_ifcore(ioread, filein, ioae, fileae,                 &
   integer                           ::  ncore, nval
   integer                           ::  no(2*LC+1), lo(2*LC+1)
   real(REAL64)                      ::  zo(2*LC+1)
-  real(REAL64)                      ::  rc(0:LC)
+  real(REAL64)                      ::  rc_t(0:LC)                       !  core radii in the table
   real(REAL64)                      ::  cfac, rcfac
   real(REAL64)                      ::  cfactau
   integer                           ::  llocal
   character(len=30)                 ::  status
+
+! constants
+
+  real(REAL64), parameter    ::  EPSRC = 0.005_REAL64                    !  tolerance for core radii (as atom_psd_tested_match)
+
+! counters
+
+  integer     ::  n
 
 
   open (unit=ioae, file=trim(fileae), status='old', form='unformatted')
@@ -112,7 +125,7 @@ subroutine atom_psd_ifcore(ioread, filein, ioae, fileae,                 &
   lfound = .FALSE.
   if(label /= 'NONE') then
     call atom_p_tbl_tested(nameat, label, nvar, vlist, lfound,           &
-        ispp, ncore, nval, no, lo, zo, rc, pcc, llocal,                  &
+        ispp, ncore, nval, no, lo, zo, rc_t, pcc, llocal,                &
         cfac, rcfac, cfactau, status,                                    &
         MXDVAR)
   endif
@@ -125,6 +138,17 @@ subroutine atom_psd_ifcore(ioread, filein, ioae, fileae,                 &
   ifcore_tab = 0
   if(pcc == 'pe') ifcore_tab = 1
   if(pcc == 'ph') ifcore_tab = 2
+
+! with other core radii it is no longer the tested pseudopotential,
+! but its core correction is still the recommended one
+
+  label_ini = label
+
+  if(lfound) then
+    do n = 1,nval
+      if(abs(rc(lo(n)) - rc_t(lo(n))) > EPSRC) label = 'NONE'
+    enddo
+  endif
 
   return
 
