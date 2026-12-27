@@ -583,10 +583,11 @@ parameters \texttt{cfac} and \texttt{rcfac}, and the parameter \texttt{cfactau}
 of the partial core kinetic energy density, which is independent of the partial
 core correction (Section~\ref{sec:cc}).
 The exchange and correlation functional is not compared, so you can generate the tested
-pseudopotential with another functional, for example \texttt{../atom\_all.exe C HARD xcGGA}
-(check with which functional it was tested).
-The fixed energies of empty orbitals (Section~\ref{sec:inputfile}) are also not compared;
-the tested pseudopotentials have none.
+pseudopotential with any, for example \texttt{../atom\_all.exe C HARD xcGGA},
+as pseudopotentials were tested with several functionals.
+The fixed energies of empty orbitals (Section~\ref{sec:inputfile}) are also checked,
+the tested pseudopotentials have none, so the code will report pseudopotential generated with a fixed energy
+as not tested.
 The program reports the result,
 \begin{verbatim}
   The parameters are those of the tested pseudopotential C HARD
