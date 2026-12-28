@@ -16,7 +16,7 @@ subroutine atom_plot_ln_command(iotape, sfname, lpdf, rpoint,            &
         nev, isc_ev, e_ev, d_ev, s_ev, ghost)
 
 ! moved from the log branch of atom_plot_command, eigenvalue marks. 30 November 2026. claude+JLM
-! warning of ghost states. 28 December 2026. claude+JLM
+! warning of ghost states and wrong levels. 28 December 2026. claude+JLM
 
 ! The marks are in gnuplot datablocks ($eig, $tng), so they are
 ! clipped at the borders like the curves.
@@ -100,7 +100,7 @@ subroutine atom_plot_ln_command(iotape, sfname, lpdf, rpoint,            &
   if(ghost == ' ') then
     write(iotape,'("set title ''Logarithmic Derivatives at",f5.2," (a.u.)''")') rpoint
   else
-    cgh = ', GHOST'
+    cgh = ', '//ghost(1:5)
     write(iotape,'("set title ""Logarithmic Derivatives at",f5.2," (a.u.)\n",a,    &
          &  " in the KB pseudopotential"" textcolor rgb ''red''")') rpoint, trim(ghost)
   endif

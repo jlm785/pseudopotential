@@ -14,7 +14,7 @@ subroutine atom_plot_ln_spec(iotape, sfname, rpoint,                     &
         nev, isc_ev, e_ev, d_ev, s_ev, ghost)
 
 ! moved from the log branch of atom_plot_spec, eigenvalue marks. 30 November 2026. claude+JLM
-! warning of ghost states. 28 December 2026. claude+JLM
+! warning of ghost states and wrong levels. 28 December 2026. claude+JLM
 
   implicit none
 
@@ -71,7 +71,7 @@ subroutine atom_plot_ln_spec(iotape, sfname, rpoint,                     &
   write(iotape,'("title = Logarithmic Derivatives at ",f5.2," (a.u.)")') rpoint
   cgh = ' '
   if(ghost /= ' ') then
-    cgh = ', GHOST'
+    cgh = ', '//ghost(1:5)
     write(iotape,'("warning = ",a," in the KB pseudopotential")') trim(ghost)
   endif
   write(iotape,'("xlabel = Energy (Ry)")')

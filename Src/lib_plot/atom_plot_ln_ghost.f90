@@ -1,5 +1,5 @@
 !>  Identifies the scattering channels of the Kleinman-Bylander
-!>  pseudopotential that have a ghost state, and prepares the warning for
+!>  pseudopotential that have a ghost state or a wrong level, and prepares the warning for
 !>  the figures of the logarithmic derivatives.  A ghost state below the
 !>  range of energies of the figure is not seen in the curves.
 !>
@@ -15,6 +15,7 @@ subroutine atom_plot_ln_ghost(nr, r, drdi, d2rodr,                       &
       iowrite, mxdnr, mxdl, mxdsc)
 
 ! written 28 December 2026. claude+JLM
+! lowest level far from the semi-local one. 28 December 2026. claude
 
 ! It is the test of atom_kb_ghost_test, with the levels in a box (atom_kb_ghost_box).
 
@@ -50,7 +51,7 @@ subroutine atom_plot_ln_ghost(nr, r, drdi, d2rodr,                       &
 
 ! output
 
-  character(len=*), intent(out)     ::  ghost(mxdsc)                     !<  warning for the figure (blank: no ghost)
+  character(len=*), intent(out)     ::  ghost(mxdsc)                     !<  warning for the figure (blank: no ghost, no wrong level)
 
 ! allocatable arrays
 
@@ -60,6 +61,8 @@ subroutine atom_plot_ln_ghost(nr, r, drdi, d2rodr,                       &
 
   logical            ::  lghost                                          !  ghost in the channel
   real(REAL64)       ::  eghost                                          !  its energy
+  real(REAL64)       ::  e1sl, e1kb                                      !  lowest semi-local and KB levels
+  integer            ::  ifar                                            !  0: the KB levels agree with the semi-local levels
   character(len=12)  ::  cen
 
 ! counters
@@ -90,12 +93,17 @@ subroutine atom_plot_ln_ghost(nr, r, drdi, d2rodr,                       &
         call atom_kb_ghost_box(l, iso(i), nr, r, drdi, d2rodr,           &
             vhxc(:,iso(i)), rvlocal, vionic(:,l,iso(i)),                 &
             nprkb(l,iso(i)), inorm(l,iso(i),:), vkbproj(:,l,iso(i),:),   &
-            lghost, eghost,                                              &
+            lghost, eghost, e1sl, e1kb, ifar,                            &
             iowrite, mxdnr)
 
         if(lghost) then
           write(cen,'(f12.2)') eghost
           ghost(i) = 'GHOST STATE at '//trim(adjustl(cen))//' Ry'
+        elseif(ifar > 0) then
+          write(cen,'(f12.2)') e1kb
+          ghost(i) = 'WRONG LEVEL at '//trim(adjustl(cen))//' Ry'
+        endif
+        if(ghost(i) /= ' ') then
           write(6,'(/,"  WARNING:   ",a," in the KB pseudopotential, l = ",i2,/)')   &
               trim(ghost(i)), l
         endif

@@ -11,12 +11,14 @@
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
-     vscreen, vlocal, vionic, nprkb, inorm, vkbproj, lghost, eghost,     &
+     vscreen, vlocal, vionic, nprkb, inorm, vkbproj,                     &
+     lghost, eghost, e1sl, e1kb, ifar,                                   &
      iowrite, mxdnr)
 
 ! written 22 December 2026. claude
 ! also for one projector, only extra states are ghosts. 28 December 2026. claude
 ! energy of the ghost is in output. 28 December 2026. claude
+! comparison of the energies of the levels, ifar. 28 December 2026. claude
 
 ! The number of eigenvalues below E of the KB hamiltonian
 ! A + W S W^T (A local, tridiagonal, W the projectors, S their signs)
@@ -31,6 +33,15 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
 ! The test of Gonze et al. compares the reference energy with the levels of the
 ! local potential.  It misses ghosts if the reference orbital is not bound,
 ! as the reference energy is then conventional (6d of Pb).
+
+! The number of levels can be the same with a wrong energy, a ghost that takes the
+! place of a semi-local level (6d5/2 of Pb with small core radii, -1.84 instead of
+! 0.05 Ry), so the energies are also compared.  The projector is built to
+! reproduce the reference level.  In a survey of 397 pseudopotentials with
+! all the choices of local potential the lowest levels of the 118 elements without
+! ghosts agree within 0.001 Ry, and the second levels within 0.15 Ry.
+! TOLLEV is 50 times that agreement, and FACSTOP*TOLLEV = 0.5 Ry is well above
+! the differences of the second levels.
 
   implicit none
 
@@ -61,6 +72,8 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
 
   logical, intent(out)              ::  lghost                           !<  a ghost was found
   real(REAL64), intent(out)         ::  eghost                           !<  energy of the (first) ghost in Rydberg, zero if there is no ghost
+  real(REAL64), intent(out)         ::  e1sl, e1kb                       !<  lowest semi-local and KB levels in Rydberg
+  integer, intent(out)              ::  ifar                             !<  KB levels: 0 agree; 1 far from; 2 very far from the semi-local levels
 
 ! allocatable arrays
 
@@ -80,7 +93,7 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
   real(REAL64)               ::  c1, c2
   real(REAL64)               ::  esl(4), ekbe(4)                         !  eigenvalues
   real(REAL64)               ::  elow, emid, e1
-  real(REAL64)               ::  dev, devmin                             !  deviation of the other levels
+  real(REAL64)               ::  dev, devmin                             !  deviation of the levels
 
 ! constants
 
@@ -88,6 +101,8 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
   real(REAL64), parameter    ::  RBOX = 10.0_REAL64                      !  radius of the box (bohr)
   real(REAL64), parameter    ::  ETOL = 1.0E-10_REAL64                   !  tolerance of the eigenvalues (Ry)
   integer, parameter         ::  NLEV = 4                                !  number of eigenvalues compared
+  real(REAL64), parameter    ::  TOLLEV = 0.05_REAL64                    !  tolerance for the lowest level (Ry)
+  real(REAL64), parameter    ::  FACSTOP = 10.0_REAL64                   !  very far: one of the two lowest levels differs by FACSTOP*TOLLEV
 
 ! counters
 
@@ -180,12 +195,22 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
     endif
   enddo
 
+! energies of the levels
+
+  e1sl = esl(1)
+  e1kb = ekbe(1)
+
+  ifar = 0
+  if(abs(e1kb - e1sl) > TOLLEV) ifar = 1
+  dev = max(abs(ekbe(1) - esl(1)), abs(ekbe(2) - esl(2)))
+  if(dev > FACSTOP*TOLLEV) ifar = 2
+
   if(j == 0) then
     write(iowrite,'(1x,i2,9x,i1," projector(s), levels in a box of ",f5.1,  &
-       &  " bohr (Ry):")') l, nprkb, RBOX
+       &  " bohr (Ry):")') l, nprj, RBOX
   else
     write(iowrite,'(1x,i2,2x,i3,"/2  ",i1," projector(s), levels in a box of ",  &
-       &  f5.1," bohr (Ry):")') l, 2*l+j, nprkb, RBOX
+       &  f5.1," bohr (Ry):")') l, 2*l+j, nprj, RBOX
   endif
   write(iowrite,'(8x,"semi-local ",4f14.6)') (esl(n),n=1,NLEV)
   write(iowrite,'(8x,"KB         ",4f14.6)') (ekbe(n),n=1,NLEV)

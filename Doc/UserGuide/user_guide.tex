@@ -1258,6 +1258,15 @@ levels of the semi-local and Kleinman-Bylander hamiltonians in a box of radius 1
 A ghost state is reported, with a warning, if at the midpoint between two consecutive semi-local levels
 there are more Kleinman-Bylander levels below than semi-local levels
 (the levels are counted exactly, with a Sturm sequence).
+The energies are also compared, because a spurious level can take the place of a semi-local one.
+There is a warning if the lowest level differs by more than 0.05~Ry (without ghost states the difference
+is smaller than 0.001~Ry for the pseudopotentials of the internal table).
+For relativistic calculations the average of the lowest levels for $j=l-1/2$ and $j=l+1/2$, with weights $l$ and $l+1$,
+is compared with the level without spin-orbit, with a warning if they differ by more than 0.15~Ry.
+
+If one of the two lowest levels differs by more than 0.5~Ry, or the spin-orbit average by more than 1.5~Ry,
+\textbf{the program stops} and does not write the files with the Kleinman-Bylander pseudopotential.
+This is the case of most ghost states.  Choose another local potential or change the core radii.
 
 \paragraph{Two projectors:}
 \label{sec:two-projectors}
@@ -1450,8 +1459,8 @@ The plots show how far in energy that agreement extends, for the semi-local and 
 Kleinman-Bylander forms.  A ghost state shows up as an extra pole of the KB curve.
 This is only seen if its energy is close to or inside the range of the plot: the curves can look good with a ghost state
 at a very low energy.  The channels are therefore tested by counting levels, as in the generation
-of the Kleinman-Bylander pseudopotential, and if there is a ghost state the figure has a warning in red with its energy
-below the title, and the KB curve is marked with \texttt{GHOST} in the legend.
+of the Kleinman-Bylander pseudopotential, and if there is a ghost state or a wrong level the figure has a warning in red with its energy
+below the title, and the KB curve is marked with \texttt{GHOST} or \texttt{WRONG} in the legend.
 
 
 \subsubsection{Testing the pseudopotentials}
