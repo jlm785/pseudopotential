@@ -1223,7 +1223,7 @@ the smoothed maximum of the pseudopotentials.
 A rule of thumb is that a small absolute value
 may indicate trouble with ghost states.
 
-The real test for ghost states is shown next,
+The tests for ghost states are shown next,
 \begin{verbatim}
   Ghost State Test (X. Gonze et al)
 
@@ -1236,9 +1236,28 @@ The real test for ghost states is shown next,
 \texttt{0-node-eigen} and \texttt{1-node-eigen} are the two lowest eigenvalues
 of the local potential for that $l$, \texttt{True-eigen} is the reference eigenvalue,
 and \texttt{inorm} is the sign of the numerator of the ratio above.
-A ghost state is reported if \texttt{inorm} is $-1$ and the reference eigenvalue lies above
+There is a ghost state if \texttt{inorm} is $-1$ and the reference eigenvalue lies above
 the 0-node eigenvalue, or if \texttt{inorm} is $1$ and it lies above the 1-node eigenvalue
-(Gonze, K\"ackell and Scheffler).  In that case a warning will be displayed.
+(Gonze, K\"ackell and Scheffler).
+This criterion applies to one projector and can miss a ghost state if the reference orbital is not bound,
+so the warning is based on a second test, which compares the lowest
+levels of the semi-local and Kleinman-Bylander hamiltonians in a box of radius 10~bohr,
+\begin{verbatim}
+  Ghost State Test (number of levels)
+
+  0         1 projector(s), levels in a box of  10.0 bohr (Ry):
+        semi-local      -0.796618      0.027224      0.490084      1.207902
+        KB              -0.796618      0.027236      0.490133      1.208069
+  1         1 projector(s), levels in a box of  10.0 bohr (Ry):
+        semi-local      -0.306724      0.153151      0.654222      1.394484
+        KB              -0.306724      0.153160      0.654298      1.394866
+  2         1 projector(s), levels in a box of  10.0 bohr (Ry):
+        semi-local       0.135597      0.450053      0.976304      1.714104
+        KB               0.135598      0.450106      0.976820      1.716647
+\end{verbatim}
+A ghost state is reported, with a warning, if at the midpoint between two consecutive semi-local levels
+there are more Kleinman-Bylander levels below than semi-local levels
+(the levels are counted exactly, with a Sturm sequence).
 
 \paragraph{Two projectors:}
 \label{sec:two-projectors}
@@ -1256,16 +1275,12 @@ are normalized) and the radius beyond which $\delta V_l$ is roundoff,
 \begin{verbatim}
    two projectors for l=   2 j=   3/2 b =      -0.0917     -0.0017  (r <   2.277)
 \end{verbatim}
-The Gonze test applies to one projector, so for such a channel the lowest
-levels of the semi-local and Kleinman-Bylander hamiltonians in a box of radius 10~bohr are compared,
+The Gonze test does not apply to such a channel, only the levels are compared,
 \begin{verbatim}
-  2    3/2  two projectors, levels in a box of  10.0 bohr (Ry):
-        semi-local    -1.951548    0.127600    0.505384    1.134953
-        KB            -1.951548    0.127600    0.505414    1.135300
+  2    3/2  2 projector(s), levels in a box of  10.0 bohr (Ry):
+        semi-local      -1.951548      0.127600      0.505384      1.134953
+        KB              -1.951548      0.127600      0.505414      1.135300
 \end{verbatim}
-and a ghost state is reported if, at the midpoint between two consecutive semi-local levels,
-the number of Kleinman-Bylander levels below differs from the number of semi-local levels below
-(the levels are counted exactly, with a Sturm sequence).
 The projectors of the channel are written one after the other in all the output files,
 with the angular momentum listed twice in \textit{Xy}\texttt{\_POTKB\_F.DAT}
 (read by \textsc{cpw2000} since December 2026).

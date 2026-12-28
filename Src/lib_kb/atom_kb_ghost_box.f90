@@ -1,29 +1,35 @@
-!>  Ghost test of a channel with two projectors.  The Gonze test applies
-!>  to one projector, so the lowest eigenvalues of the semi-local and of
-!>  the Kleinman-Bylander hamiltonians of the channel are compared in a
-!>  box of radius RBOX, with the finite difference hamiltonian of
-!>  atom_kb_wvfct (tridiagonal for u sqrt(dr/di)).
+!>  Ghost test of a channel with one or two projectors.  The lowest
+!>  eigenvalues of the semi-local and of the Kleinman-Bylander
+!>  hamiltonians of the channel are compared in a box of radius RBOX,
+!>  with the finite difference hamiltonian of atom_kb_wvfct
+!>  (tridiagonal for u sqrt(dr/di)).
 !>
 !>
 !>  \author       claude
 !>  \version      6.2.1
-!>  \date         22 December 2026.
+!>  \date         22 December 2026, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
-     vscreen, vlocal, vionic, inorm, vkbproj, lghost,                    &
+     vscreen, vlocal, vionic, nprkb, inorm, vkbproj, lghost,             &
      iowrite, mxdnr)
 
 ! written 22 December 2026. claude
+! also for one projector, only extra states are ghosts. 28 December 2026. claude
 
 ! The number of eigenvalues below E of the KB hamiltonian
 ! A + W S W^T (A local, tridiagonal, W the projectors, S their signs)
 ! is counted exactly with the inertia of the bordered matrix
 ! (Haynsworth): N_KB(E) = N_A(E) + neg(-S^-1 - W^T (A-E)^-1 W) - neg(-S^-1),
 ! N_A from the Sturm sequence of A - E, which also factorizes A - E.
-! The eigenvalues are found by bisection.  A ghost (or a missing state)
-! is signaled if N_KB differs from n between the n-th and (n+1)-th
-! semi-local eigenvalues, for n = 1, ..., NLEV-1.
+! The eigenvalues are found by bisection.  A ghost is signaled if
+! N_KB is larger than n between the n-th and (n+1)-th semi-local
+! eigenvalues, for n = 1, ..., NLEV-1.  A smaller N_KB is not a ghost, it is
+! a poor description of the continuum (6d of Nh and Fl).
+
+! The test of Gonze et al. compares the reference energy with the levels of the
+! local potential.  It misses ghosts if the reference orbital is not bound,
+! as the reference energy is then conventional (6d of Pb).
 
   implicit none
 
@@ -46,6 +52,7 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
   real(REAL64), intent(in)          ::  vscreen(mxdnr)                   !<  screening potential
   real(REAL64), intent(in)          ::  vlocal(mxdnr)                    !<  r*local pseudopotential
   real(REAL64), intent(in)          ::  vionic(mxdnr)                    !<  r*semi-local pseudopotential of the channel
+  integer, intent(in)               ::  nprkb                            !<  number of projectors of the channel (1 or 2)
   integer, intent(in)               ::  inorm(2)                         !<  sign of the KB energy of the projectors
   real(REAL64), intent(in)          ::  vkbproj(mxdnr,2)                 !<  kb-projectors of the channel
 
@@ -63,6 +70,8 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
 
 ! local variables
 
+  integer                    ::  nprj                                    !  number of projectors with non-zero sign
+  integer                    ::  isgn(2)                                 !  their signs
   integer                    ::  m                                       !  dimension of the matrices
   integer                    ::  nbox                                    !  last radial point inside the box
   integer                    ::  llp
@@ -104,6 +113,19 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
   c1 = c1*d2rodr(1)**2
   c2 = c2*d2rodr(1)**2
 
+  nprj = 0
+  isgn(:) = 0
+  w(:,:) = ZERO
+  do n = 1,nprkb
+    if(inorm(n) /= 0) then
+      nprj = nprj + 1
+      isgn(nprj) = sign(1,inorm(n))
+      do k = 2,nbox
+        w(k-1,nprj) = r(k)*vkbproj(k,n)*sqrt(drdi(k))
+      enddo
+    endif
+  enddo
+
   llp = l*(l+1)
   sd(1) = ZERO
   do k = 2,nbox
@@ -111,9 +133,6 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
     dsl(i) = c1/drdi(k)**2 + (vionic(k) + llp/r(k)) / r(k) + vscreen(k)
     dloc(i) = c1/drdi(k)**2 + (vlocal(k) + llp/r(k)) / r(k) + vscreen(k)
     if(k > 2) sd(i) = c2 / (drdi(k)*drdi(k-1))
-    do n = 1,2
-      w(i,n) = r(k)*vkbproj(k,n)*sqrt(drdi(k))
-    enddo
   enddo
 
 ! lowest eigenvalues by bisection
@@ -124,8 +143,8 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
     if(i < m) e1 = e1 - abs(sd(i+1))
     elow = min(elow,e1)
   enddo
-  do n = 1,2
-    if(inorm(n) < 0) elow = elow - sum(w(:,n)*w(:,n))
+  do n = 1,nprj
+    if(isgn(n) < 0) elow = elow - sum(w(:,n)*w(:,n))
   enddo
   elow = elow - ONE
 
@@ -139,18 +158,18 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
   lghost = .FALSE.
   do n = 1,NLEV-1
     emid = (esl(n) + esl(n+1)) / 2
-    if(ncount(.TRUE.,emid) /= n) lghost = .TRUE.
+    if(ncount(.TRUE.,emid) > n) lghost = .TRUE.
   enddo
 
   if(j == 0) then
-    write(iowrite,'(1x,i2,9x,"two projectors, levels in a box of ",f5.1,    &
-       &  " bohr (Ry):")') l, RBOX
+    write(iowrite,'(1x,i2,9x,i1," projector(s), levels in a box of ",f5.1,  &
+       &  " bohr (Ry):")') l, nprkb, RBOX
   else
-    write(iowrite,'(1x,i2,2x,i3,"/2  two projectors, levels in a box of ",  &
-       &  f5.1," bohr (Ry):")') l, 2*l+j, RBOX
+    write(iowrite,'(1x,i2,2x,i3,"/2  ",i1," projector(s), levels in a box of ",  &
+       &  f5.1," bohr (Ry):")') l, 2*l+j, nprkb, RBOX
   endif
-  write(iowrite,'(8x,"semi-local ",4f12.6)') (esl(n),n=1,NLEV)
-  write(iowrite,'(8x,"KB         ",4f12.6)') (ekbe(n),n=1,NLEV)
+  write(iowrite,'(8x,"semi-local ",4f14.6)') (esl(n),n=1,NLEV)
+  write(iowrite,'(8x,"KB         ",4f14.6)') (ekbe(n),n=1,NLEV)
 
   deallocate(dsl, dloc, sd)
   deallocate(w)
@@ -188,7 +207,8 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
 
 !     C = -S^-1 - W^T (A-E)^-1 W, with the LDL^T factors of A - E
 
-      do nn = 1,2
+      cm(:,:) = ZERO
+      do nn = 1,nprj
         x(1) = w(1,nn)
         do ii = 2,m
           x(ii) = w(ii,nn) - (sd(ii)/q(ii-1))*x(ii-1)
@@ -199,14 +219,20 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
         do ii = m-1,1,-1
           x(ii) = x(ii) - (sd(ii+1)/q(ii))*x(ii+1)
         enddo
-        do mm = 1,2
+        do mm = 1,nprj
           cm(mm,nn) = -sum(w(:,mm)*x(:))
         enddo
       enddo
 
-      do nn = 1,2
-        cm(nn,nn) = cm(nn,nn) - ONE/inorm(nn)
-        if(inorm(nn) > 0) nneg = nneg - 1
+      do nn = 1,nprj
+        cm(nn,nn) = cm(nn,nn) - ONE*isgn(nn)
+        if(isgn(nn) > 0) nneg = nneg - 1
+      enddo
+
+!     with one projector cm(2,2) = 1, a positive eigenvalue
+
+      do nn = nprj+1,2
+        cm(nn,nn) = ONE
       enddo
 
       det = cm(1,1)*cm(2,2) - cm(1,2)*cm(2,1)

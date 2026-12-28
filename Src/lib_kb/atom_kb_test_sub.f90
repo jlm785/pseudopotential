@@ -1,13 +1,15 @@
 !>  Tests the pseudopotential in the Kleinman-Bylander form
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.0.3
-!>  \date         22 June 2021, 20 September 2021. JLM
+!>  \version      6.2.1
+!>  \date         22 June 2021, 20 September 2021. 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_test_sub(iowrite, ioread, filein, iopsd, filepsd)
 
+! Adapted from the old code 22 June 2021. JLM
 ! stops if there is no self-consistent solution (ifail of atom_kb_test_scf). 8 November 2026. claude+JLM
+! message for orbitals that are not bound. 28 December 2026. claude
 
 
   implicit none
@@ -92,7 +94,11 @@ subroutine atom_kb_test_sub(iowrite, ioread, filein, iopsd, filepsd)
 
   if(ifail /= 0) then
     write(6,*)
-    write(6,*) '  Stopped: no self-consistent solution for the configuration of atom.dat'
+    if(ifail == 9) then
+      write(6,*) '  Stopped: an occupied orbital of the configuration of atom.dat is not bound'
+    else
+      write(6,*) '  Stopped: self-consistent solution not found for the configuration of atom.dat'
+    endif
     write(6,*)
 
     stop

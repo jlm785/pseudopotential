@@ -15,7 +15,7 @@
 !>
 !>  \author       Jose Luis Martins+claude
 !>  \version      6.2.1
-!>  \date         12 November 2026. 26 December 2026.
+!>  \date         12 November 2026. 27 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
@@ -28,6 +28,7 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
 ! ispp, relativistic or not. 15 November 2026. JLM+claude
 ! Sn, with the new type MRPP. 26 December 2026. claude
 ! no, lo, zo dimensioned 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
+! contained subroutine for each element, Pb. 27 December 2026. claude
 
 ! 'MRPP' (multiple reference pseudopotential) has two valence orbitals
 ! with the same l, a semicore and a valence one, that share the core
@@ -105,8 +106,54 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
   status = '                              '
 
 
-  if (name == 'C ' .or. name == ' C') then
+  select case(name)
 
+    case('C ',' C')
+      call p_tbl_06_C()
+
+    case('Si')
+      call p_tbl_14_Si()
+
+    case('Ge')
+      call p_tbl_32_Ge()
+
+    case('Sn')
+      call p_tbl_50_Sn()
+
+    case('Pb')
+      call p_tbl_82_Pb()
+
+  end select
+
+! paranoid check, nvar set here
+
+  if(nvar > mxdvar) then
+    write(6,*)
+    write(6,'("  Stopped in atom_p_tbl_tested, nvar = ",i3,          &
+          &   " > mxdvar = ",i3)') nvar, mxdvar
+    write(6,*)
+
+    STOP
+
+  endif
+
+  do i = 1,nvar
+    vlist(i) = vtab(i)
+  enddo
+
+  return
+
+  contains
+
+! One subroutine p_tbl_nn_Xy for each element, nn is the atomic number and Xy the
+! chemical symbol, in the order of the atomic number.  They only set the variables of
+! atom_p_tbl_tested: nvar and vtab always, and if vtype is one of the labels lfound and
+! the parameters.  The values that are not set are the defaults of atom_p_tbl_tested.
+
+
+! Carbon
+
+  subroutine p_tbl_06_C()
 
     nvar = 2
     vtab(1) = 'HARD'
@@ -160,9 +207,14 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
 
     endif
 
+    return
 
-  elseif (name == 'Si') then
+  end subroutine p_tbl_06_C
 
+
+! Silicon
+
+  subroutine p_tbl_14_Si()
 
     nvar = 2
     vtab(1) = 'HARD'
@@ -216,9 +268,14 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
 
     endif
 
+    return
 
-  elseif (name == 'Ge') then
+  end subroutine p_tbl_14_Si
 
+
+! Germanium
+
+  subroutine p_tbl_32_Ge()
 
     nvar = 2
     vtab(1) = 'HARD'
@@ -276,9 +333,14 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
 
     endif
 
+    return
 
-  elseif (name == 'Sn') then
+  end subroutine p_tbl_32_Ge
 
+
+! Tin
+
+  subroutine p_tbl_50_Sn()
 
     nvar = 3
     vtab(1) = 'HARD'
@@ -375,24 +437,77 @@ subroutine atom_p_tbl_tested(name, vtype, nvar, vlist, lfound,          &
 
     endif
 
-  endif
+    return
 
-! paranoid check, nvar set here
+  end subroutine p_tbl_50_Sn
 
-  if(nvar > mxdvar) then
-    write(6,*)
-    write(6,'("  Stopped in atom_p_tbl_tested, nvar = ",i3,          &
-          &   " > mxdvar = ",i3)') nvar, mxdvar
-    write(6,*)
 
-    STOP
+! Lead
 
-  endif
+  subroutine p_tbl_82_Pb()
 
-  do i = 1,nvar
-    vlist(i) = vtab(i)
-  enddo
+    nvar = 2
+    vtab(1) = 'HARD'
+    vtab(2) = 'SOFT'
 
-  return
+    if(vtype == 'HARD') then
+
+      lfound = .TRUE.
+      ispp = 'r'
+      ncore = 13
+      nval = 4
+      no(1) = 6
+      lo(1) = 0
+      zo(1) = 2*ONE
+      no(2) = 6
+      lo(2) = 1
+      zo(2) = 2*ONE
+      no(3) = 6
+      lo(3) = 2
+      zo(3) = 0*ONE
+      no(4) = 5
+      lo(4) = 3
+      zo(4) = 0*ONE
+      rc(0) = 2.50_REAL64
+      rc(1) = 2.50_REAL64
+      rc(2) = 2.90_REAL64
+      rc(3) = 2.50_REAL64
+      pcc = 'pe'
+      cfac = ONE
+      rcfac = ZERO
+      cfactau = 8*ONE
+      llocal = -1
+      status = 'LAPW comparison               '
+
+    elseif(vtype == 'SOFT') then
+
+      lfound = .TRUE.
+      ispp = 'r'
+      ncore = 13
+      nval = 3
+      no(1) = 6
+      lo(1) = 0
+      zo(1) = 2*ONE
+      no(2) = 6
+      lo(2) = 1
+      zo(2) = 2*ONE
+      no(3) = 6
+      lo(3) = 2
+      zo(3) = 0*ONE
+      rc(0) = 2.90_REAL64
+      rc(1) = 2.70_REAL64
+      rc(2) = 3.10_REAL64
+      pcc = 'pe'
+      cfac = ONE
+      rcfac = ZERO
+      cfactau = 8*ONE
+      llocal = 1
+      status = 'LAPW comparison               '
+
+    endif
+
+    return
+
+  end subroutine p_tbl_82_Pb
 
 end subroutine atom_p_tbl_tested

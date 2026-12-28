@@ -1,8 +1,8 @@
 !>  Performs a series of tests of the pseudopotentials
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.0.4
-!>  \date         October 2021
+!>  \version      6.2.1
+!>  \date         October 2021, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_test(iowrite, ioread, filein,                        &
@@ -10,6 +10,8 @@ subroutine atom_atm_test(iowrite, ioread, filein,                        &
 
 ! translated to f90 from atm.f version 5.805
 ! configurations without self-consistent solution are skipped (ifail). 8 November 2026. claude+JLM
+! message, the solution was not found, or it is not bound (KB).
+!    wider format for ghosts. 28 December 2026. claude
 
 ! copyright  J.L.Martins, INESC-MN.
 
@@ -89,9 +91,9 @@ subroutine atom_atm_test(iowrite, ioread, filein,                        &
   logical, allocatable              ::  lempty(:), lfull(:)              !  indicates mostly empty or full orbital
 
   integer                           ::  ifail                            !  /= 0: no self-consistent solution
-  character(len=6)                  ::  fail_ref                         !  calculation (ae, pseudo, KB) that failed for the reference
-  character(len=6), allocatable     ::  fail_ion(:)                      !  calculation that failed for an ionization (blank if none)
-  character(len=6), allocatable     ::  fail_exct(:)                     !  calculation that failed for an excitation (blank if none)
+  character(len=8)                  ::  fail_ref                         !  calculation (ae, pseudo, KB) that failed for the reference
+  character(len=8), allocatable     ::  fail_ion(:)                      !  calculation that failed for an ionization (blank if none)
+  character(len=8), allocatable     ::  fail_exct(:)                     !  calculation that failed for an excitation (blank if none)
   real(REAL64), allocatable         ::  zexct(:), zexct2(:)              !  excitation charge
 
 ! constants
@@ -286,6 +288,7 @@ subroutine atom_atm_test(iowrite, ioread, filein,                        &
 
         eion_kb(n) = etotal - ekb_ref
         if(ifail /= 0) fail_ion(n) = 'KB'
+        if(ifail == 9) fail_ion(n) = 'bound KB'
 
       endif
 
@@ -383,6 +386,7 @@ subroutine atom_atm_test(iowrite, ioread, filein,                        &
 
           exct_kb((n-1)*nval+n2) = etotal - ekb_ref
           if(ifail /= 0) fail_exct((n-1)*nval+n2) = 'KB'
+          if(ifail == 9) fail_exct((n-1)*nval+n2) = 'bound KB'
 
         endif
 
@@ -425,13 +429,13 @@ subroutine atom_atm_test(iowrite, ioread, filein,                        &
 
     if(zui + zdi > ONE/10 .and. fail_ion(n) == ' ') then
 
-      write(6,'(3x,i2,a1,3(5x,f8.3))') ni(n), IL(li(n)),                 &
+      write(6,'(3x,i2,a1,3(4x,f9.3))') ni(n), IL(li(n)),                 &
               eion_ae(n)*RYDBERG, eion_psd(n)*RYDBERG,                   &
               eion_kb(n)*RYDBERG
 
       if(iowrite /= 6) then
 
-        write(iowrite,'(3x,i2,a1,3(5x,f8.3))') ni(n),                    &
+        write(iowrite,'(3x,i2,a1,3(4x,f9.3))') ni(n),                    &
               IL(li(n)), eion_ae(n)*RYDBERG, eion_psd(n)*RYDBERG,        &
               eion_kb(n)*RYDBERG
 
@@ -439,13 +443,13 @@ subroutine atom_atm_test(iowrite, ioread, filein,                        &
 
     elseif(zui + zdi > ONE/10) then
 
-      write(6,'(3x,i2,a1,5x,"skipped, no self-consistent ",a,           &
-         &      " solution")') ni(n), IL(li(n)), trim(fail_ion(n))
+      write(6,'(3x,i2,a1,5x,"skipped, self-consistent ",a,               &
+         &      " solution not found")') ni(n), IL(li(n)), trim(fail_ion(n))
 
       if(iowrite /= 6) then
 
-        write(iowrite,'(3x,i2,a1,5x,"skipped, no self-consistent ",a,    &
-           &      " solution")') ni(n), IL(li(n)), trim(fail_ion(n))
+        write(iowrite,'(3x,i2,a1,5x,"skipped, self-consistent ",a,       &
+           &      " solution not found")') ni(n), IL(li(n)), trim(fail_ion(n))
 
       endif
 
@@ -475,25 +479,25 @@ subroutine atom_atm_test(iowrite, ioread, filein,                        &
     do n = 1,nval
     do n2 = 1,nval
 
-      if(n2 /= n .and. (.not. lempty(n)) .and. (.not. lfull(n2)) .and.  &
+      if(n2 /= n .and. (.not. lempty(n)) .and. (.not. lfull(n2)) .and.   &
          fail_exct((n-1)*nval+n2) /= ' ') then
 
-        write(6,'(3x,i2,a1,5x,i2,a1,5x,"skipped, no self-consistent ",a, &
-           &      " solution")') ni(n), IL(li(n)), ni(n2), IL(li(n2)),    &
-           trim(fail_exct((n-1)*nval+n2))
+        write(6,'(3x,i2,a1,5x,i2,a1,5x,"skipped, self-consistent ",a,    &
+           &      " solution not found")') ni(n), IL(li(n)), ni(n2),     &
+                  IL(li(n2)),trim(fail_exct((n-1)*nval+n2))
 
         if(iowrite /= 6) then
 
           write(iowrite,'(3x,i2,a1,5x,i2,a1,5x,                          &
-             &     "skipped, no self-consistent ",a," solution")')        &
-             ni(n), IL(li(n)), ni(n2), IL(li(n2)),                        &
+             &    "skipped, self-consistent ",a," solution not found")') &
+             ni(n), IL(li(n)), ni(n2), IL(li(n2)),                       &
              trim(fail_exct((n-1)*nval+n2))
 
         endif
 
       elseif(n2 /= n .and. (.not. lempty(n)) .and. (.not. lfull(n2))) then
 
-        write(6,'(3x,i2,a1,5x,i2,a1,3(5x,f8.3),5x,2f6.2)')               &
+        write(6,'(3x,i2,a1,5x,i2,a1,3(4x,f9.3),5x,2f6.2)')               &
             ni(n),                                                       &
             IL(li(n)), ni(n2), IL(li(n2)),                               &
             exct_ae((n-1)*nval+n2)*RYDBERG,                              &
@@ -504,7 +508,7 @@ subroutine atom_atm_test(iowrite, ioread, filein,                        &
 
         if(iowrite /= 6) then
 
-          write(iowrite,'(3x,i2,a1,5x,i2,a1,3(5x,f8.3),5x,2f6.2)')       &
+          write(iowrite,'(3x,i2,a1,5x,i2,a1,3(4x,f9.3),5x,2f6.2)')       &
             ni(n),                                                       &
             IL(li(n)), ni(n2), IL(li(n2)),                               &
             exct_ae((n-1)*nval+n2)*RYDBERG,                              &

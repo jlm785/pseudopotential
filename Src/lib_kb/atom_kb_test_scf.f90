@@ -2,7 +2,7 @@
 !>
 !>  \author       Norm Troullier, Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         22 June 2021, 22 December 2026.
+!>  \date         22 June 2021, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_test_scf(etotal, ifail,                               &
@@ -22,6 +22,8 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 ! ifail instead of stop if there is no self-consistent solution. 8 November 2026. claude+JLM
 ! rpsi per orbital (two valence orbitals with the same l, MRPP). 20 December 2026. claude
 ! up to two projectors per channel. 22 December 2026. claude
+! direct solution of the KB equation, atom_kb_test_dsolv1 and rpsi not needed. 28 December 2026. claude
+! a potential that is not finite is not converged. 28 December 2026. claude
 
 
   implicit none
@@ -85,7 +87,6 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
   real(REAL64), allocatable         ::  vhxc_orb(:,:)                    !  screening potential in input (Ry)
 
-  real(REAL64), allocatable         ::  rpsi(:,:)                        !  wavefunctions (r(i),orbital)
 
   real(REAL64), allocatable         ::  vhxc_out(:,:)                    !  screening potential in Rydberg
   real(REAL64), allocatable         ::  vhxc_in(:,:)                     !  screening potential in Rydberg
@@ -139,6 +140,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
   real(REAL64)                      ::  xmixo                            !  potential mixing parameter
   real(REAL64)                      ::  dv, dvmax                        !  potential difference
+  logical                           ::  lfinite                          !  the output potential has no NaN or infinity
 
   integer             ::  iz
 
@@ -192,8 +194,6 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
   allocate(ev(mxdorb))
   allocate(ek(mxdorb))
   allocate(ep(mxdorb))
-
-  allocate(rpsi(mxdnr,mxdorb))
 
   allocate(vmem(mxdnr,4,-1:1))
 
@@ -250,10 +250,11 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
   xmixo = ONE / log(znuc+7*ONE)
 
-  call atom_kb_test_dsolv1(nr, a, b, r, drdi, norb,                      &
-      no, lo, iso, zo, cdv, vhxc_out, ev,                                &
-      vlocal, nprkb, vkbproj, inorm, rpsi,                               &
-      iowrite, mxdnr, mxdorb, mxdl)
+! the energies only start the search in atom_kb_test_dsolv2
+
+  do i = 1,norb
+    ev(i) = ZERO
+  enddo
 
   do iter = 1,maxit
 
@@ -274,7 +275,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
         nr, r, drdi, d2rodr,                                             &
         norb, no, lo, iso, zo,                                           &
         cdv, vhxc_orb, ev, ek, ep,                                       &
-        vlocal, nprkb, vkbproj, inorm, rpsi,                             &
+        vlocal, nprkb, vkbproj, inorm,                                   &
         ifail, iowrite, mxdnr, mxdorb, mxdl)
 
     if(ifail /= 0) exit
@@ -295,14 +296,30 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 !   the GGA potential (atom_xc) has some noise at the first grid points,
 !   where the volume element vanishes.  The test is on min(1,r)*v.
 
+!   A NaN is never larger than dvmax, it must be tested explicitly.
+
     dvmax = ZERO
+    lfinite = .TRUE.
     do j = -1,1
     do i = 1,nr
+      if( vhxc_out(i,j) /= vhxc_out(i,j) .or.                            &
+          abs(vhxc_out(i,j)) > huge(ONE) ) lfinite = .FALSE.
       dv = min(ONE,r(i))*(vhxc_in(i,j)-vhxc_out(i,j)) /                  &
                         (ONE+abs(vhxc_in(i,j))+abs(vhxc_out(i,j)))
       if (abs(dv) > dvmax) dvmax = abs(dv)
     enddo
     enddo
+
+    if(.not. lfinite) then
+      ifail = 8
+      write(iowrite,*)
+      write(iowrite,'("  the screening potential is not finite, iter = ",i4)') iter
+      write(iowrite,*)
+
+      exit
+
+    endif
+
     icon2 = icon2 + 1
     if (dvmax <= TOL) iconv=1
 
@@ -340,7 +357,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
 
     etotal = ZERO
     write(iowrite,*)
-    write(iowrite,'("  no self-consistent solution for this configuration")')
+    write(iowrite,'("  self-consistent solution not found for this configuration")')
     write(iowrite,*)
 
     deallocate(r)
@@ -365,9 +382,7 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
     deallocate(ek)
     deallocate(ep)
 
-    deallocate(rpsi)
-
-    deallocate(vmem)
+      deallocate(vmem)
 
     deallocate(lpot)
     deallocate(vlocal)
@@ -432,8 +447,6 @@ subroutine atom_kb_test_scf(etotal, ifail,                               &
   deallocate(ev)
   deallocate(ek)
   deallocate(ep)
-
-  deallocate(rpsi)
 
   deallocate(vmem)
 

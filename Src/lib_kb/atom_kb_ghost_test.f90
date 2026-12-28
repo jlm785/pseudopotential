@@ -3,11 +3,11 @@
 !>  out results, this is used to find if any ghost
 !>  states exist for the potential.
 !>  See Gonze, Kackell, and Scheffler, Phy. Rev. B. 41, 12264 (1990)
-!>  Channels with two projectors are tested in a box (atom_kb_ghost_box).
+!>  The ghosts are identified by counting levels in a box (atom_kb_ghost_box).
 !>
 !>  \author       J.L.Martins
 !>  \version      6.2.1
-!>  \date         early 90s, May 2012, 22 December 2026.
+!>  \date         early 90s, May 2012, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
@@ -19,6 +19,7 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
 ! mxdnr, mxdl, 17 August 2021. JLM
 ! Tolerance for scattering states. 22 May 2022. JLM
 ! channels with two projectors, atom_kb_ghost_box. 22 December 2026. claude
+! all channels use atom_kb_ghost_box, the Gonze table is only printed. 28 December 2026. claude
 
   implicit none
 
@@ -57,8 +58,7 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
 
   integer                        ::  l, jmax, iflag
   real(REAL64)                   ::  evt
-  real(REAL64)                   ::  delta
-  logical                        ::  lghost                          !  ghost (or missing state) in a two-projector channel
+  logical                        ::  lghost                          !  ghost in the channel
 
 ! allocatable arrays
 
@@ -122,25 +122,7 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
     do i = 1,npot(j)
       l = lo(i,j)
 
-      if (llocal /= l .and. nprkb(l,j) == 2) then
-
-        call atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                   &
-           vscreen, vlocal, vionic(:,l,j), inorm(l,j,:), vkbproj(:,l,j,:),  &
-           lghost,                                                          &
-           iowrite, mxdnr)
-
-        if(lghost) then
-          write(iowrite,'(//,"  WARNING:     GHOST STATE   GHOST!!!",//)')
-          if(iowrite /= 6) then
-            write(6,'(//,"  WARNING:     GHOST STATE   GHOST!!!",//)')
-          endif
-          irayps(1) = ' G H O S T'
-          irayps(2) = '  S T A T '
-          irayps(3) = 'E  P R E S'
-          irayps(4) = ' E N T !!!'
-        endif
-
-      elseif (llocal /= l) then
+      if (llocal /= l .and. nprkb(l,j) == 1) then
         if(j == 0) then
           write(iowrite,'(1x,i2,9x,3(f12.6,4x),i2)')                     &
              l, ev0(l), ev1(l), ev(l,j), inorm(l,j,1)
@@ -148,12 +130,32 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
           write(iowrite,'(1x,i2,2x,i3,"/2  ",3(f12.6,4x),i2)')           &
              l, 2*l+j, ev0(l), ev1(l), ev(l,j), inorm(l,j,1)
         endif
+      endif
 
-        delta = ZERO
-        if(ev(l,j) > ZERO) delta = TOL
+    enddo
 
-        if( (inorm(l,j,1) < 0 .and. ev(l,j) > ev0(l) + delta) .or.       &
-             (inorm(l,j,1) > 0 .and. ev(l,j) > ev1(l) + delta) ) then
+  enddo
+
+! the decision is from the number of levels
+
+  write(iowrite,*)
+  write(iowrite,*)
+  write(iowrite,'("  Ghost State Test (number of levels)")')
+  write(iowrite,*)
+
+  do j = -jmax,jmax
+
+    do i = 1,npot(j)
+      l = lo(i,j)
+
+      if (llocal /= l) then
+
+        call atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                &
+           vscreen, vlocal, vionic(:,l,j), nprkb(l,j), inorm(l,j,:),     &
+           vkbproj(:,l,j,:), lghost,                                     &
+           iowrite, mxdnr)
+
+        if(lghost) then
           write(iowrite,'(//,"  WARNING:     GHOST STATE   GHOST!!!",//)')
           if(iowrite /= 6) then
             write(6,'(//,"  WARNING:     GHOST STATE   GHOST!!!",//)')
