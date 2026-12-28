@@ -20,6 +20,7 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
       iowrite, mxdnr)
 
 ! written 28 December 2026. claude
+! atom_kb_sources and atom_kb_outward are also used in the log derivatives. 28 December 2026. claude
 
 ! 1. The state is bracketed by bisection with the number of eigenvalues below a given
 !    energy (atom_kb_test_ncount), for the same Numerov equations that are used in 2 and 3.
@@ -29,7 +30,7 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
 !    u_0 is a solution of the homogeneous local equation, and u_k of
 !       - u_k'' + (v - ev) u_k = - chi_k ,
 !    with c_k = s_k <chi_k|u>, a linear system of the dimension of the number of
-!    projectors.  It is solved with determinants, there are no divisions.
+!    projectors (atom_kb_outward).
 !
 ! 3. The energy is corrected with the mismatch at a point rm outside the range of
 !    the projectors with the solution integrated inwards (Cooley),
@@ -88,7 +89,7 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
 
   real(REAL64), allocatable         ::  g(:)                             !  y'' = g y + s
   real(REAL64), allocatable         ::  s(:,:)                           !  sources, chi_k (dr/di)**(3/2)
-  real(REAL64), allocatable         ::  y(:,:)                           !  outward solutions, homogeneous and of each source
+  real(REAL64), allocatable         ::  y(:,:)                           !  solutions of each source, very deep states
   real(REAL64), allocatable         ::  yin(:)                           !  inward solution
   real(REAL64), allocatable         ::  z(:)                             !  total solution
 
@@ -106,9 +107,8 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
   real(REAL64)       ::  b
   real(REAL64)       ::  elo, ehi                                        !  bracket of the energy
   real(REAL64)       ::  de, deold
-  real(REAL64)       ::  a0(2), am(2,2), c(0:2)
-  real(REAL64)       ::  pstr                                            !  strength of the projector, int chi_k**2 dr, in Rydberg
-  real(REAL64)       ::  pmax, action, fac, res, znorm, zmax, dens, densmax
+  real(REAL64)       ::  am(2,2), c(2)
+  real(REAL64)       ::  action, fac, res, znorm, zmax, dens, densmax
   integer            ::  ll
   logical            ::  lconv
   logical            ::  ldeep                                           !  very deep state
@@ -121,8 +121,6 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
 ! constants
 
   real(REAL64), parameter    ::  ZERO = 0.0_REAL64, ONE = 1.0_REAL64
-  real(REAL64), parameter    ::  PRANGE = 1.0E-10_REAL64                 !  range of the projector, |vkbproj| > PRANGE max |vkbproj|
-  real(REAL64), parameter    ::  PSTRMIN = 1.0E-12_REAL64                !  weaker projectors are neglected
   real(REAL64), parameter    ::  ACTMAX = 300.0_REAL64                   !  practical infinity, wave-function ~ exp(-ACTMAX)
   real(REAL64), parameter    ::  EBIS = 1.0E-6_REAL64                    !  relative width of the bracket of the energy
   real(REAL64), parameter    ::  TOL = 1.0E-12_REAL64                    !  relative tolerance of the energy
@@ -143,39 +141,13 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
     drpsidr(j) = ZERO
   enddo
 
-! projectors that are used, and their range.
-! for l > 0 u(r(2)) ~ r(2)**(l+1) is neglected, as g(2) is not small
+! projectors that are used, and their range
 
-  js = 2
-  if(l > 0) js = 3
-
-  nprj = 0
-  npr = 6
   allocate(s(mxdnr,2))
-  s(:,:) = ZERO
-  do k = 1,nprkb
-    if(inorm(k) /= 0) then
-      pmax = ZERO
-      pstr = ZERO
-      do j = 2,nr
-        pmax = max(pmax,abs(vkbproj(j,k)))
-        pstr = pstr + (r(j)*vkbproj(j,k))**2 * drdi(j)
-      enddo
 
-!     the projector of the local channel may be numerical noise
-
-      if(pstr > PSTRMIN) then
-        nprj = nprj + 1
-        isgn(nprj) = sign(1,inorm(k))
-        do j = js,nr
-          if(abs(vkbproj(j,k)) > PRANGE*pmax) then
-            s(j,nprj) = r(j)*vkbproj(j,k)*drdi(j)*sqrt(drdi(j))
-            npr = max(npr,j)
-          endif
-        enddo
-      endif
-    endif
-  enddo
+  call atom_kb_sources(nr, r, drdi, l, nprkb, inorm, vkbproj,            &
+      js, npr, nprj, isgn, s,                                            &
+      mxdnr)
 
   if(npr > nr-20) then
     iflag = 6
@@ -185,7 +157,7 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
 
   endif
 
-  allocate(g(mxdnr), y(nr,0:2))
+  allocate(g(mxdnr), z(mxdnr))
 
 ! brackets the energy, starting from the input value.
 ! at elo there are less than nst eigenvalues, at ehi at least nst
@@ -245,8 +217,8 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
 
 !   solves B y_k = q s_k  (see atom_kb_test_ncount), z has the inverse of the pivots
 
+    allocate(y(nr,2))
     y(:,:) = ZERO
-    allocate(z(nr))
     z(:) = ZERO
     do j = js,ninf-1
       q = ONE / (ONE - g(j)/12)
@@ -294,13 +266,15 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
       z(j) = (c(1)*(y(j,1)-s(j,1)/12) + c(2)*(y(j,2)-s(j,2)/12)) / (ONE - g(j)/12)
     enddo
 
+    deallocate(y)
+
   else
 
 !   improves the energy
 
     deold = ehi - elo
     lconv = .FALSE.
-    allocate(yin(nr), z(nr))
+    allocate(yin(nr))
 
     do it = 1,ITMAX
 
@@ -312,48 +286,7 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
         elo = ev
       endif
 
-!     outward integration.  The solutions of the inhomogeneous equations
-!     can have an arbitrary multiple of the homogeneous solution.
-
-      y(:,:) = ZERO
-      y(js,0) = ONE
-      do j = js,mtop
-        y(j+1,0) = (2*y(j,0)*(ONE + 5*g(j)/12) - y(j-1,0)*(ONE - g(j-1)/12))    &
-                    / (ONE - g(j+1)/12)
-      enddo
-      do k = 1,nprj
-        do j = js,mtop
-          y(j+1,k) = (2*y(j,k)*(ONE + 5*g(j)/12) - y(j-1,k)*(ONE - g(j-1)/12)   &
-                      + (s(j+1,k) + 10*s(j,k) + s(j-1,k))/12) / (ONE - g(j+1)/12)
-        enddo
-      enddo
-
-!     coefficients,  (1 - S A) c = c_0 S a_0,  c_0 = det(1 - S A)
-
-      do k = 1,nprj
-        a0(k) = isgn(k)*sum(s(2:npr,k)*y(2:npr,0))
-        do i = 1,nprj
-          am(k,i) = -isgn(k)*sum(s(2:npr,k)*y(2:npr,i))
-        enddo
-        am(k,k) = am(k,k) + ONE
-      enddo
-
-      c(:) = ZERO
-      if(nprj == 0) then
-        c(0) = ONE
-      elseif(nprj == 1) then
-        c(0) = am(1,1)
-        c(1) = a0(1)
-      else
-        c(0) = am(1,1)*am(2,2) - am(1,2)*am(2,1)
-        c(1) = a0(1)*am(2,2) - am(1,2)*a0(2)
-        c(2) = am(1,1)*a0(2) - a0(1)*am(2,1)
-      endif
-
-      z(:) = ZERO
-      do j = 2,mtop+1
-        z(j) = c(0)*y(j,0) + c(1)*y(j,1) + c(2)*y(j,2)
-      enddo
+      call atom_kb_outward(js, npr, mtop, g, nprj, isgn, s, z, mxdnr)
 
 !     inward integration
 
@@ -477,7 +410,7 @@ subroutine atom_kb_test_difnrl(nr, r, drdi, d2rodr, v,                   &
   drpsidr(nr) = (rpsi(nr)-rpsi(nr-1)) / drdi(nr)
 
   deallocate(s)
-  deallocate(g, y, z)
+  deallocate(g, z)
 
   return
 

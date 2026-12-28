@@ -26,6 +26,7 @@ subroutine atom_plot_spec(iotape, sfname, nlabel, zion, lcentr,         &
 ! Format of the file, one item per line, "key = value", fields of
 ! curves separated by "|":
 !   title  = text
+!   warning = text                                  (in red below the title, only in atom_plot_ln_spec)
 !   xlabel = text
 !   ylabel = text
 !   xrange = xmin xmax

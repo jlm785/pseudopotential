@@ -5,7 +5,7 @@
 !>
 !>  \author       Norm Troullier, J.L.Martins
 !>  \version      6.2.1
-!>  \date         22 August 2021. 22 December 2026.
+!>  \date         22 August 2021. 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
@@ -20,6 +20,7 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
 ! j = l+1/2 and l-1/2 were swapped when unaveraging vionic. 25 October 2026. claude
 ! vionic not unaveraged again when reading KB. 25 October 2026. claude
 ! two projectors per channel. 22 December 2026. claude
+! signs of j = l-1/2. 28 December 2026. claude
 
   implicit none
 
@@ -85,8 +86,10 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
   integer               ::  norbs
   integer               ::  id
   integer               ::  nrec                                         !  number of records of KB projectors
+  integer               ::  nrecp                                        !  number of records of j = id, those of j = l-1/2 follow
+  integer               ::  ios
   integer               ::  ll, js, k
-  integer, allocatable  ::  lrec(:), krec(:)                             !  l and order in channel of the KB records of j = id
+  integer, allocatable  ::  lrec(:), krec(:)                             !  l and order in channel of the KB records
 
 ! parameters
 
@@ -183,9 +186,10 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
     inorm(:,:,:) = 0
     vkbproj(:,:,:,:) = ZERO
 
-    allocate(lrec(norb), krec(norb))
+    allocate(lrec(norb+numu), krec(norb+numu))
 
     nrec = norb
+    nrecp = norb
     norb = 0
     do i = 1,nrec
       read(iopsd) ll
@@ -215,6 +219,8 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
         endif
         nprkb(ll,-1) = nprkb(ll,-1) + 1
         k = nprkb(ll,-1)
+        lrec(nrecp+i) = ll
+        krec(nrecp+i) = k
         read(iopsd) ll, (vkbproj(j,ll,-1,k),j=2,nr)
       enddo
     endif
@@ -255,7 +261,8 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
     vlocal(1) = vlocal(2)
     read(iopsd) norbs
 
-!   In recent implementations anorm = 1.   Assumes inorm is the same for all "spins"
+!   In recent implementations anorm = 1.   Files written before 28 December 2026 do
+!   not have the signs of j = l-1/2, inorm is assumed to be the same for all "spins"
 
     do i=1,norbs
       read(iopsd) inorm(lrec(i), 0, krec(i)),anorm
@@ -263,6 +270,15 @@ subroutine atom_plot_ln_in_psd(iopsd, filepsd, lkb,                      &
         inorm(lrec(i),js,krec(i)) = inorm(lrec(i), 0, krec(i))
       enddo
     enddo
+
+    if(irel == 'rel') then
+      read(iopsd,iostat=ios) norbs
+      if(ios == 0) then
+        do i=1,norbs
+          read(iopsd) inorm(lrec(nrecp+i),-1, krec(nrecp+i)),anorm
+        enddo
+      endif
+    endif
 
     deallocate(lrec, krec)
   endif

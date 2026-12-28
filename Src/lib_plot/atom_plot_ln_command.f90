@@ -4,17 +4,19 @@
 !>  on the all-electron curve and a short dashed segment of its tangent,
 !>  the value and energy derivative that a norm-conserving
 !>  pseudopotential reproduces when the radius is outside the core radii.
+!>  A ghost state is announced in red below the title and in the legend.
 !>
 !>  \author       claude
 !>  \version      6.2.1
-!>  \date         30 November 2026.
+!>  \date         30 November 2026, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_command(iotape, sfname, lpdf, rpoint,            &
         x_min, x_max, y_min, y_max, lkb, isc, label,                     &
-        nev, isc_ev, e_ev, d_ev, s_ev)
+        nev, isc_ev, e_ev, d_ev, s_ev, ghost)
 
 ! moved from the log branch of atom_plot_command, eigenvalue marks. 30 November 2026. claude+JLM
+! warning of ghost states. 28 December 2026. claude+JLM
 
 ! The marks are in gnuplot datablocks ($eig, $tng), so they are
 ! clipped at the borders like the curves.
@@ -46,10 +48,12 @@ subroutine atom_plot_ln_command(iotape, sfname, lpdf, rpoint,            &
   real(REAL64), intent(in)          ::  e_ev(nev)                        !<  eigenvalue (Ry)
   real(REAL64), intent(in)          ::  d_ev(nev)                        !<  all-electron log derivative at the eigenvalue (zero: failed)
   real(REAL64), intent(in)          ::  s_ev(nev)                        !<  its energy derivative (zero: failed)
+  character(len=*), intent(in)      ::  ghost                            !<  warning of a ghost state in the channel (blank: no ghost)
 
 ! local variables
 
   character(len=15)      ::  fname
+  character(len=7)       ::  cgh                                         !  mark of the KB curve in the legend
   integer                ::  neig, ntng                                  !  number of points and tangents of the channel
   real(REAL64)           ::  de                                          !  half width in energy of the tangent
 
@@ -92,7 +96,14 @@ subroutine atom_plot_ln_command(iotape, sfname, lpdf, rpoint,            &
   write(iotape,'("set yrange [",f5.1,":",f5.1,"]")')  y_min,y_max
   write(iotape,'("set xrange [",f5.1,":",f5.1,"]")')  x_min,x_max
 
-  write(iotape,'("set title ''Logarithmic Derivatives at",f5.2," (a.u.)''")') rpoint
+  cgh = ' '
+  if(ghost == ' ') then
+    write(iotape,'("set title ''Logarithmic Derivatives at",f5.2," (a.u.)''")') rpoint
+  else
+    cgh = ', GHOST'
+    write(iotape,'("set title ""Logarithmic Derivatives at",f5.2," (a.u.)\n",a,    &
+         &  " in the KB pseudopotential"" textcolor rgb ''red''")') rpoint, trim(ghost)
+  endif
 
   write(iotape,'("set xlabel ''Energy (Ry)''")')
   write(iotape,'("set ylabel ''Log. Derivatives (1/a.u.)'' ")')
@@ -129,8 +140,8 @@ subroutine atom_plot_ln_command(iotape, sfname, lpdf, rpoint,            &
   write(iotape,'("''log_ppot.gp'' using 1:",i0," ti ''SL pseudo ",a,"'' w li ls 3, \")') &
       isc+1, trim(label)
   if(lkb) then
-    write(iotape,'("''log_ppkb.gp'' using 1:",i0," ti ''KB pseudo ",a,"'' w li ls 4, \")') &
-        isc+1, trim(label)
+    write(iotape,'("''log_ppkb.gp'' using 1:",i0," ti ''KB pseudo ",a,a,"'' w li ls 4, \")') &
+        isc+1, trim(label), trim(cgh)
   endif
 
   if(ntng > 0) then

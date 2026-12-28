@@ -59,6 +59,7 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
   integer                        ::  l, jmax, iflag
   real(REAL64)                   ::  evt
   logical                        ::  lghost                          !  ghost in the channel
+  real(REAL64)                   ::  eghost                          !  energy of the ghost (it is in the printed levels)
 
 ! allocatable arrays
 
@@ -152,7 +153,7 @@ subroutine atom_kb_ghost_test(npot, lo, llocal, irel, nr, r, drdi, d2rodr,    &
 
         call atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                &
            vscreen, vlocal, vionic(:,l,j), nprkb(l,j), inorm(l,j,:),     &
-           vkbproj(:,l,j,:), lghost,                                     &
+           vkbproj(:,l,j,:), lghost, eghost,                             &
            iowrite, mxdnr)
 
         if(lghost) then

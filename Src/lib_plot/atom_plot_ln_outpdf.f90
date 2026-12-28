@@ -3,13 +3,13 @@
 !>
 !>  \author       Norm Troullier, Manuel Maria Alemany, J.L.Martins
 !>  \version      6.2.1
-!>  \date         1990s, 30 August 2021, 30 November 2026.
+!>  \date         1990s, 30 August 2021, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
        numtotal, evlow, evhi, rpoint,                                    &
        c_val, nsc, lo, iso, ehist, dlog_t, dlog_p, dlog_k,               &
-       nev, isc_ev, e_ev, d_ev, s_ev,                                    &
+       nev, isc_ev, e_ev, d_ev, s_ev, ghost,                             &
        iowrite, mxdsc, mxdpts)
 
 
@@ -19,6 +19,7 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
 ! files written by atom_plot_ln_write, failed points as NaN. 25 October 2026. claude
 ! no open of the command file (atom_plot_command opens it), flang. 30 October 2026. JLM+claude
 ! eigenvalue marks, atom_plot_ln_command and atom_plot_ln_spec. 30 November 2026. claude+JLM
+! warning of ghost states. 28 December 2026. claude+JLM
 
   implicit none
 
@@ -55,6 +56,7 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
   real(REAL64), intent(in)          ::  e_ev(nev)                        !<  eigenvalue (Ry)
   real(REAL64), intent(in)          ::  d_ev(nev)                        !<  all-electron log derivative at the eigenvalue (zero: failed)
   real(REAL64), intent(in)          ::  s_ev(nev)                        !<  its energy derivative (zero: failed)
+  character(len=*), intent(in)      ::  ghost(mxdsc)                     !<  warning of a ghost state in the channel (blank: no ghost)
 
 ! local variables
 
@@ -103,11 +105,11 @@ subroutine atom_plot_ln_outpdf(ioplot, iotmp, lkb,                       &
 
     call atom_plot_ln_command(ioplot, c_val(i), .TRUE., rpoint,        &
         x_min, x_max, y_min, y_max, lkb, i, label(i),                    &
-        nev, isc_ev, e_ev, d_ev, s_ev)
+        nev, isc_ev, e_ev, d_ev, s_ev, ghost(i))
 
     call atom_plot_ln_spec(ioplot, c_val(i), rpoint,                     &
         x_min, x_max, y_min, y_max, lkb, i, label(i),                    &
-        nev, isc_ev, e_ev, d_ev, s_ev)
+        nev, isc_ev, e_ev, d_ev, s_ev, ghost(i))
 
     call atom_plot_gnuplot(iotmp,c_val(i),'run  ')
 

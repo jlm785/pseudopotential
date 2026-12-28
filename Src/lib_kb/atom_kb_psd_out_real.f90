@@ -4,7 +4,7 @@
 !>
 !>  \author       Norm Troullier, J.L.Martins
 !>  \version      6.2.1
-!>  \date         90s, 13 August 2021, 22 December 2026.
+!>  \date         90s, 13 August 2021, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_psd_out_real(iopsd, filepsd,                          &
@@ -17,9 +17,14 @@ subroutine atom_kb_psd_out_real(iopsd, filepsd,                          &
 ! mxdnr, mxdl, 18 September 2021. JLM
 ! psdtitle, 19 May 2022. JLM
 ! two projectors per channel. 22 December 2026. claude
+! signs of j = l-1/2. 28 December 2026. claude
 
 ! The l of a channel with two projectors is listed twice, the second
 ! record is the second projector.
+
+! Since 28 December 2026 the last records of a relativistic calculation are the
+! signs of the projectors of j = l-1/2, which may differ from those of j = l+1/2.
+! They are at the end, so the file can be read by older programs.
 
   implicit none
 
@@ -139,6 +144,13 @@ subroutine atom_kb_psd_out_real(iopsd, filepsd,                          &
     do i = 1,npot(1)
       do kp = 1,max(1,nprkb(lo(i,1),1))
         write(iopsd) inorm(lo(i,1),1,kp), UM
+      enddo
+    enddo
+
+    write(iopsd) nlst(-1)
+    do i = 1,npot(-1)
+      do kp = 1,max(1,nprkb(lo(i,-1),-1))
+        write(iopsd) inorm(lo(i,-1),-1,kp), UM
       enddo
     enddo
 

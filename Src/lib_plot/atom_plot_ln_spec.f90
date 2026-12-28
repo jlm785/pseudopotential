@@ -6,14 +6,15 @@
 !>
 !>  \author       claude
 !>  \version      6.2.1
-!>  \date         30 November 2026.
+!>  \date         30 November 2026, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_spec(iotape, sfname, rpoint,                     &
         x_min, x_max, y_min, y_max, lkb, isc, label,                     &
-        nev, isc_ev, e_ev, d_ev, s_ev)
+        nev, isc_ev, e_ev, d_ev, s_ev, ghost)
 
 ! moved from the log branch of atom_plot_spec, eigenvalue marks. 30 November 2026. claude+JLM
+! warning of ghost states. 28 December 2026. claude+JLM
 
   implicit none
 
@@ -40,10 +41,12 @@ subroutine atom_plot_ln_spec(iotape, sfname, rpoint,                     &
   real(REAL64), intent(in)          ::  e_ev(nev)                        !<  eigenvalue (Ry)
   real(REAL64), intent(in)          ::  d_ev(nev)                        !<  all-electron log derivative at the eigenvalue (zero: failed)
   real(REAL64), intent(in)          ::  s_ev(nev)                        !<  its energy derivative (zero: failed)
+  character(len=*), intent(in)      ::  ghost                            !<  warning of a ghost state in the channel (blank: no ghost)
 
 ! local variables
 
   character(len=12)      ::  fname
+  character(len=7)       ::  cgh                                         !  mark of the KB curve in the legend
   character(len=13)      ::  lbl                                         !  legend of the points, only the first one
   real(REAL64)           ::  de                                          !  half width in energy of the tangent
 
@@ -66,6 +69,11 @@ subroutine atom_plot_ln_spec(iotape, sfname, rpoint,                     &
   write(iotape,'("yrange = ",2es16.8)') y_min, y_max
 
   write(iotape,'("title = Logarithmic Derivatives at ",f5.2," (a.u.)")') rpoint
+  cgh = ' '
+  if(ghost /= ' ') then
+    cgh = ', GHOST'
+    write(iotape,'("warning = ",a," in the KB pseudopotential")') trim(ghost)
+  endif
   write(iotape,'("xlabel = Energy (Ry)")')
   write(iotape,'("ylabel = Log. Derivatives (1/a.u.)")')
 
@@ -74,8 +82,8 @@ subroutine atom_plot_ln_spec(iotape, sfname, rpoint,                     &
   write(iotape,'("curve = log_ppot.gp | 1 | ",i3," | SL pseudo ",a," | solid | 3")')   &
       isc+1, trim(label)
   if(lkb) then
-    write(iotape,'("curve = log_ppkb.gp | 1 | ",i3," | KB pseudo ",a," | dashed | 4")') &
-        isc+1, trim(label)
+    write(iotape,'("curve = log_ppkb.gp | 1 | ",i3," | KB pseudo ",a,a," | dashed | 4")') &
+        isc+1, trim(label), trim(cgh)
   endif
 
 ! eigenvalues, black (color index 8), tangents as in atom_plot_ln_command

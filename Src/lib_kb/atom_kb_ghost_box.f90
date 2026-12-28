@@ -11,11 +11,12 @@
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
-     vscreen, vlocal, vionic, nprkb, inorm, vkbproj, lghost,             &
+     vscreen, vlocal, vionic, nprkb, inorm, vkbproj, lghost, eghost,     &
      iowrite, mxdnr)
 
 ! written 22 December 2026. claude
 ! also for one projector, only extra states are ghosts. 28 December 2026. claude
+! energy of the ghost is in output. 28 December 2026. claude
 
 ! The number of eigenvalues below E of the KB hamiltonian
 ! A + W S W^T (A local, tridiagonal, W the projectors, S their signs)
@@ -58,7 +59,8 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
 
 ! output
 
-  logical, intent(out)              ::  lghost                           !<  a ghost (or a missing state) was found
+  logical, intent(out)              ::  lghost                           !<  a ghost was found
+  real(REAL64), intent(out)         ::  eghost                           !<  energy of the (first) ghost in Rydberg, zero if there is no ghost
 
 ! allocatable arrays
 
@@ -78,6 +80,7 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
   real(REAL64)               ::  c1, c2
   real(REAL64)               ::  esl(4), ekbe(4)                         !  eigenvalues
   real(REAL64)               ::  elow, emid, e1
+  real(REAL64)               ::  dev, devmin                             !  deviation of the other levels
 
 ! constants
 
@@ -155,10 +158,26 @@ subroutine atom_kb_ghost_box(l, j, nr, r, drdi, d2rodr,                  &
 
 ! counts between semi-local eigenvalues
 
+! the ghost is the level that, when removed, leaves the others closest to the semi-local levels
+
   lghost = .FALSE.
+  eghost = ZERO
   do n = 1,NLEV-1
     emid = (esl(n) + esl(n+1)) / 2
-    if(ncount(.TRUE.,emid) > n) lghost = .TRUE.
+    if(ncount(.TRUE.,emid) > n) then
+      lghost = .TRUE.
+      devmin = huge(ONE)
+      do k = 1,n+1
+        dev = sum(abs(ekbe(1:k-1) - esl(1:k-1))) + sum(abs(ekbe(k+1:n+1) - esl(k:n)))
+        if(dev < devmin) then
+          devmin = dev
+          eghost = ekbe(k)
+        endif
+      enddo
+
+      exit
+
+    endif
   enddo
 
   if(j == 0) then

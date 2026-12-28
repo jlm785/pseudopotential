@@ -1448,6 +1448,10 @@ dashed segment of its tangent (the energy derivative): the pseudopotential curve
 pass through the dot along the segment.  The values and slopes at the dots are also printed.
 The plots show how far in energy that agreement extends, for the semi-local and the
 Kleinman-Bylander forms.  A ghost state shows up as an extra pole of the KB curve.
+This is only seen if its energy is close to or inside the range of the plot: the curves can look good with a ghost state
+at a very low energy.  The channels are therefore tested by counting levels, as in the generation
+of the Kleinman-Bylander pseudopotential, and if there is a ghost state the figure has a warning in red with its energy
+below the title, and the KB curve is marked with \texttt{GHOST} in the legend.
 
 
 \subsubsection{Testing the pseudopotentials}

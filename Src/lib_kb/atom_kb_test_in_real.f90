@@ -4,7 +4,7 @@
 !>
 !>  \author       Norm Troullier, J.L.Martins
 !>  \version      6.2.1
-!>  \date         13 August 2021, 22 December 2026.
+!>  \date         13 August 2021, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
@@ -17,6 +17,7 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
 ! mxdl, mxdnr, 17 September 2021. JLM
 ! irayps, psdtitle, 19 May 2022. JLM
 ! two projectors per channel. 22 December 2026. claude
+! signs of j = l-1/2. 28 December 2026. claude
 
 
   implicit none
@@ -69,6 +70,7 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
   integer               ::  nrm
   integer               ::  nrec(-1:1)                                   !  number of projector records
   integer               ::  ll                                           !  angular momentum of record
+  integer               ::  ios
 
   character(len=10)     ::  irayps(4)                                    !  type of pseudopotential
   character(len=10)     ::  psdtitle(20)                                 !  pseudopotential parameters
@@ -185,7 +187,8 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
   read(iopsd) (vlocal(i),i=2,nr)
   vlocal(1) = vlocal(2)
 
-! the signs of j = l-1/2 are those of j = l+1/2
+! files written before 28 December 2026 do not have the signs of j = l-1/2,
+! those of j = l+1/2 are used
 
   if(irel == 'rel') then
     read(iopsd) nrec(1)
@@ -195,6 +198,14 @@ subroutine atom_kb_test_in_real(iopsd, filepsd,                          &
         inorm(lpot(i,1),-1,k) = inorm(lpot(i,1),1,k)
       enddo
     enddo
+    read(iopsd,iostat=ios) nrec(-1)
+    if(ios == 0) then
+      do i = 1,npot(-1)
+        do k = 1,nprkb(lpot(i,-1),-1)
+          read(iopsd) inorm(lpot(i,-1),-1,k), anorm
+        enddo
+      enddo
+    endif
   else
     read(iopsd) nrec(0)
     do i = 1,npot(0)

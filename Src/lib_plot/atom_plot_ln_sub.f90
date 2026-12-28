@@ -5,7 +5,7 @@
 !>
 !>  \author       Norm Troullier, Manuel Maria Alemany, Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         1980s and 1990s, 21 August 2021, 22 December 2026.
+!>  \date         1980s and 1990s, 21 August 2021, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
@@ -48,6 +48,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
 ! plot lmax up to mxdl+1. 25 October 2026. claude
 ! energy derivative at the eigenvalues, eigenvalues passed to the plots. 30 November 2026. claude+JLM
 ! up to two projectors per channel. 22 December 2026. claude
+! direct solution in atom_plot_ln_kb, ghost states in the figures. 28 December 2026. claude+JLM
 
   implicit none
 
@@ -138,6 +139,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   real(REAL64), allocatable         ::  esing(:), dsingx(:,:)
 
   character(len=4), allocatable     ::  c_val(:)
+  character(len=30), allocatable    ::  ghost(:)                         !  warning of a ghost state in the channel (blank: no ghost)
 
   real(REAL64)                      ::  etot(10)
 
@@ -287,6 +289,8 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   allocate(dlog_p(mxdpts,mxdsc), dlog_k(mxdpts,mxdsc))
 
   allocate(c_val(mxdsc))
+  allocate(ghost(mxdsc))
+  ghost(:) = ' '
 
 
   do j = -1,1
@@ -475,8 +479,16 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
     call atom_plot_ln_kb(npoint, numtotal, ehist, dlog_k,                &
         nr, r, drdi, d2rodr,                                             &
         nsc, lo_sc, iso_sc,                                              &
+        lmax_ps, nprkb, vkbproj, vhxc, vlocal, inorm,                    &
+        mxdnr, mxdl, mxdsc, mxdpts)
+
+!   vionic is still the semi-local pseudopotential
+
+    call atom_plot_ln_ghost(nr, r, drdi, d2rodr,                         &
+        nsc, lo_sc, iso_sc,                                              &
         lmax_ps, nprkb, vkbproj, vionic, vhxc, vlocal, inorm,            &
-        iowrite, mxdnr, mxdl, mxdsc, mxdpts)
+        ghost,                                                           &
+        iowrite, mxdnr, mxdl, mxdsc)
 
   endif
 
@@ -485,7 +497,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
     call atom_plot_ln_outdis(ioplot, iotmp, lkb,                         &
         numtotal, evlow, evhi, rpoint,                                   &
         c_val, nsc, lo_sc, iso_sc, ehist, dlog_t, dlog_p, dlog_k,        &
-        nev, isc_ev, e_ev, d_ev, s_ev,                                   &
+        nev, isc_ev, e_ev, d_ev, s_ev, ghost,                            &
         iowrite, mxdsc, mxdpts)
 
   else
@@ -493,7 +505,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
     call atom_plot_ln_outpdf(ioplot, iotmp, lkb,                         &
         numtotal, evlow, evhi, rpoint,                                   &
         c_val, nsc, lo_sc, iso_sc, ehist, dlog_t, dlog_p, dlog_k,        &
-        nev, isc_ev, e_ev, d_ev, s_ev,                                   &
+        nev, isc_ev, e_ev, d_ev, s_ev, ghost,                            &
         iowrite, mxdsc, mxdpts)
 
   endif
@@ -524,6 +536,7 @@ subroutine atom_plot_ln_sub(iowrite, iodata, datafile, iopsd, pseudo,    &
   deallocate(isc_ev, e_ev, d_ev, s_ev)
 
   deallocate(c_val)
+  deallocate(ghost)
 
   return
 

@@ -78,7 +78,7 @@ def read_spec(filename):
             if not line or line.startswith('#') or '=' not in line:
                 continue
             key, value = [s.strip() for s in line.split('=', 1)]
-            if key in ('title', 'xlabel', 'ylabel'):
+            if key in ('title', 'warning', 'xlabel', 'ylabel'):
                 spec[key] = value
             elif key in ('xrange', 'yrange'):
                 spec[key] = [float(v) for v in value.split()]
@@ -179,7 +179,10 @@ def plot_figure(name, dirname, fmt):
     ax.set_xlabel(spec.get('xlabel', ''))
     ax.set_ylabel(spec.get('ylabel', ''))
     if STYLE['show_title'] and 'title' in spec:
-        ax.set_title(spec['title'])
+        ax.set_title(spec['title'], pad=20 if 'warning' in spec else None)
+    if 'warning' in spec:           # above the axes, even without title
+        ax.text(0.5, 1.02, spec['warning'], transform=ax.transAxes,
+                ha='center', va='bottom', color='red', fontweight='bold')
     if spec['curves'] or spec['functions'] or spec['points']:
         ax.legend(loc='best')
 
