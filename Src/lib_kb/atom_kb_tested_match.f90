@@ -4,7 +4,7 @@
 !>
 !>  \author       claude
 !>  \version      6.2.1
-!>  \date         26 December 2026.
+!>  \date         26 December 2026, 29 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_tested_match(iowrite, nameat, llocal, psdtitle)
@@ -41,6 +41,7 @@ subroutine atom_kb_tested_match(iowrite, nameat, llocal, psdtitle)
   integer                           ::  nvar                             !  number of tested pseudopotentials
   character(len=4)                  ::  vlist(MXDVAR)                    !  labels of tested pseudopotentials
   logical                           ::  lfound
+  logical                           ::  lmatch                           !  the local potential is that of the tested pseudopotential
   character(len=1)                  ::  ispp
 
   integer                           ::  ncore, nval
@@ -56,25 +57,29 @@ subroutine atom_kb_tested_match(iowrite, nameat, llocal, psdtitle)
 
 ! old files have no label
 
-  if(psdtitle(11)(2:5) /= 'var=') return
+  label = 'NONE'
+  if(psdtitle(11)(2:5) == 'var=') label = psdtitle(11)(6:9)
 
-  label = psdtitle(11)(6:9)
+  if(label /= 'NONE') then
 
-  if(label == 'NONE') return
+    call atom_p_tbl_tested(nameat, label, nvar, vlist, lfound,           &
+        ispp, ncore, nval, no, lo, zo, rc, pcc, llocal_t,                &
+        cfac, rcfac, cfactau, status,                                    &
+        MXDVAR)
 
-  call atom_p_tbl_tested(nameat, label, nvar, vlist, lfound,             &
-      ispp, ncore, nval, no, lo, zo, rc, pcc, llocal_t,                  &
-      cfac, rcfac, cfactau, status,                                      &
-      MXDVAR)
+    lmatch = lfound .and. (llocal == llocal_t .or.                       &
+                           (llocal < 0 .and. llocal_t < 0))
 
-  if(lfound) then
-    if(llocal == llocal_t .or. (llocal < 0 .and. llocal_t < 0)) return
+    if(.not. lmatch) then
+
+      write(psdtitle(11),'(" var=",a4,1x)') 'NONE'
+
+      call not_tested_print(iowrite)
+      if(iowrite /= 6) call not_tested_print(6)
+
+    endif
+
   endif
-
-  write(psdtitle(11),'(" var=",a4,1x)') 'NONE'
-
-  call not_tested_print(iowrite)
-  if(iowrite /= 6) call not_tested_print(6)
 
   return
 

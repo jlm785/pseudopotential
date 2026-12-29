@@ -3,7 +3,7 @@
 !>
 !>  \author       J.L.Martins+claude
 !>  \version      6.2.1
-!>  \date         30 August 2021, 28 December 2026.
+!>  \date         30 August 2021, 29 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_rsiesta(nr, r, drdi, d2rodr, veff, rpsi, l, ev,       &
@@ -78,26 +78,28 @@ subroutine atom_kb_rsiesta(nr, r, drdi, d2rodr, veff, rpsi, l, ev,       &
 
   enddo
 
-  if(ev >= -SMALL) return
-
 ! siesta recipe: last node of the solution at energy ev + ESHIFT
 
-  allocate(rpsib(mxdnr))
-  allocate(drpsibdr(mxdnr))
+  if(ev < -SMALL) then
 
-  revi = 1.5*r_99
-  call atom_atm_difnrl_one(nr, r, drdi, d2rodr, veff, rpsib,             &
-      drpsibdr, l, ev+ESHIFT, revi, nrevi, iflag,                        &
-      iowrite, mxdnr)
+    allocate(rpsib(mxdnr))
+    allocate(drpsibdr(mxdnr))
 
-  do j = 2,nrevi-1
-    if(rpsib(j)*rpsib(j-1) < ZERO) then
-      r_siesta = (rpsib(j)*r(j-1)-rpsib(j-1)*r(j)) / (rpsib(j)-rpsib(j-1))
-    endif
-  enddo
+    revi = 1.5*r_99
+    call atom_atm_difnrl_one(nr, r, drdi, d2rodr, veff, rpsib,           &
+        drpsibdr, l, ev+ESHIFT, revi, nrevi, iflag,                      &
+        iowrite, mxdnr)
 
-  deallocate(rpsib)
-  deallocate(drpsibdr)
+    do j = 2,nrevi-1
+      if(rpsib(j)*rpsib(j-1) < ZERO) then
+        r_siesta = (rpsib(j)*r(j-1)-rpsib(j-1)*r(j)) / (rpsib(j)-rpsib(j-1))
+      endif
+    enddo
+
+    deallocate(rpsib)
+    deallocate(drpsibdr)
+
+  endif
 
   return
 

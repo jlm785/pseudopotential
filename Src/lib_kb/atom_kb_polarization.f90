@@ -28,7 +28,7 @@
 !>
 !>  \author       claude+J.L.Martins
 !>  \version      6.1.0
-!>  \date         5 November 2026.
+!>  \date         5 November 2026, 29 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_polarization(nr, r, drdi, d2rodr, veff, ev, rpsi_src, &
@@ -145,53 +145,54 @@ subroutine atom_kb_polarization(nr, r, drdi, d2rodr, veff, ev, rpsi_src, &
   d2 = zp(nm+1) - yp(nm+1)
   det = zh(nm)*yh(nm+1) - yh(nm)*zh(nm+1)
   if(abs(det) < EPS*abs(yh(nm+1)*zh(nm))) then
-    iflag = 2
-    deallocate(t, s, yh, yp, zh, zp)
 
-    return
+    iflag = 2
+
+  else
+
+    alpha = (zh(nm)*d2 - zh(nm+1)*d1) / det
+    beta = (yh(nm)*d2 - yh(nm+1)*d1) / det
+
+    do j = 1,nm
+      rpsi_pol(j) = (yp(j) + alpha*yh(j)) * sqrt(drdi(j))
+    enddo
+    do j = nm+1,nrc
+      rpsi_pol(j) = (zp(j) + beta*zh(j)) * sqrt(drdi(j))
+    enddo
+    rpsi_pol(1) = ZERO
+    rpsi_pol(nrc) = ZERO
+
+!   norm and <u|H - ev|u> = - <u|r**POLPOW|u_src> (Simpson, as in atom_kb_orbitals)
+
+    unorm = ZERO
+    ursrc = ZERO
+    ll = 4
+    do j = 2,nrc
+      unorm = unorm + ll*rpsi_pol(j)*rpsi_pol(j)*drdi(j)
+      ursrc = ursrc + ll*rpsi_pol(j)*r(j)**POLPOW*rpsi_src(j)*drdi(j)
+      ll = 6 - ll
+    enddo
+    unorm = unorm / 3
+    ursrc = ursrc / 3
+
+    ev_pol = ev - ursrc / unorm
+
+!   normalizes, positive near the origin
+
+    umax = ZERO
+    do j = 2,nrc
+      umax = max(umax, abs(rpsi_pol(j)))
+    enddo
+    do j = 2,nrc
+      if(abs(rpsi_pol(j)) > umax/100) exit
+    enddo
+    unorm = sqrt(unorm)
+    if(rpsi_pol(j) < ZERO) unorm = -unorm
+    do j = 1,nrc
+      rpsi_pol(j) = rpsi_pol(j) / unorm
+    enddo
 
   endif
-  alpha = (zh(nm)*d2 - zh(nm+1)*d1) / det
-  beta = (yh(nm)*d2 - yh(nm+1)*d1) / det
-
-  do j = 1,nm
-    rpsi_pol(j) = (yp(j) + alpha*yh(j)) * sqrt(drdi(j))
-  enddo
-  do j = nm+1,nrc
-    rpsi_pol(j) = (zp(j) + beta*zh(j)) * sqrt(drdi(j))
-  enddo
-  rpsi_pol(1) = ZERO
-  rpsi_pol(nrc) = ZERO
-
-! norm and <u|H - ev|u> = - <u|r**POLPOW|u_src> (Simpson, as in atom_kb_orbitals)
-
-  unorm = ZERO
-  ursrc = ZERO
-  ll = 4
-  do j = 2,nrc
-    unorm = unorm + ll*rpsi_pol(j)*rpsi_pol(j)*drdi(j)
-    ursrc = ursrc + ll*rpsi_pol(j)*r(j)**POLPOW*rpsi_src(j)*drdi(j)
-    ll = 6 - ll
-  enddo
-  unorm = unorm / 3
-  ursrc = ursrc / 3
-
-  ev_pol = ev - ursrc / unorm
-
-! normalizes, positive near the origin
-
-  umax = ZERO
-  do j = 2,nrc
-    umax = max(umax, abs(rpsi_pol(j)))
-  enddo
-  do j = 2,nrc
-    if(abs(rpsi_pol(j)) > umax/100) exit
-  enddo
-  unorm = sqrt(unorm)
-  if(rpsi_pol(j) < ZERO) unorm = -unorm
-  do j = 1,nrc
-    rpsi_pol(j) = rpsi_pol(j) / unorm
-  enddo
 
   deallocate(t, s, yh, yp, zh, zp)
 

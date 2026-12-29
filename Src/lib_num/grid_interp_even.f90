@@ -5,12 +5,14 @@
 !>  and an estimate of the respective errors.
 !>
 !>  \author       Jose Luis Martins, claude
-!>  \version      6.1.0
-!>  \date         8 November 2026.
+!>  \version      6.2.1
+!>  \date         8 November 2026, 29 December 2026.
 !>  \copyright    GNU Public License v2
 
 
 subroutine grid_interp_even(n, nd, nin, xin, fin, nout, xout, fout, dymax, ifail, mxdout)
+
+! written 8 November 2026. claude
 
 ! The input grid must be ordered with xin(1) >= 0.  A point at x = 0 is used
 ! if present, but it is not needed, so the value at the origin (often an
@@ -63,41 +65,39 @@ subroutine grid_interp_even(n, nd, nin, xin, fin, nout, xout, fout, dymax, ifail
   ifail = 0
 
   if(nin < 1) then
+
     ifail = 1
 
-    return
+  elseif(xin(1) < ZERO) then
 
-  endif
-
-  if(xin(1) < ZERO) then
     write(6,*) '  grid_interp_even,  negative xin(1) = ', xin(1)
     ifail = 6
 
-    return
+  else
+
+    ip = 1
+    if(xin(1) == ZERO) ip = 2
+
+!   n+2 symmetric points cover the interpolation stencil of points near the origin
+
+    nsym = min(n+2, nin-ip+1)
+
+    allocate(xs(nin+nsym), fs(nin+nsym))
+
+    do i = 1,nsym
+      xs(i) = -xin(ip+nsym-i)
+      fs(i) = fin(ip+nsym-i)
+    enddo
+    do i = 1,nin
+      xs(nsym+i) = xin(i)
+      fs(nsym+i) = fin(i)
+    enddo
+
+    call grid_interp(n, nd, nin+nsym, xs, fs, nout, xout, fout, dymax, ifail, mxdout)
+
+    deallocate(xs, fs)
 
   endif
-
-  ip = 1
-  if(xin(1) == ZERO) ip = 2
-
-! n+2 symmetric points cover the interpolation stencil of points near the origin
-
-  nsym = min(n+2, nin-ip+1)
-
-  allocate(xs(nin+nsym), fs(nin+nsym))
-
-  do i = 1,nsym
-    xs(i) = -xin(ip+nsym-i)
-    fs(i) = fin(ip+nsym-i)
-  enddo
-  do i = 1,nin
-    xs(nsym+i) = xin(i)
-    fs(nsym+i) = fin(i)
-  enddo
-
-  call grid_interp(n, nd, nin+nsym, xs, fs, nout, xout, fout, dymax, ifail, mxdout)
-
-  deallocate(xs, fs)
 
   return
 
