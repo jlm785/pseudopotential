@@ -4,7 +4,7 @@
 !>
 !>  \author       J.L.Martins+claude
 !>  \version      6.2.1
-!>  \date         30 August 2021, 23 December 2026.
+!>  \date         30 August 2021, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
@@ -21,6 +21,8 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 ! r_siesta for all bound l, eshift parameter, basis from atom_kb_basis_rule. 3 November 2026. claude+JLM
 ! reference energies of psd.pot read (not used). 22 December 2026. claude
 ! second orbital of channels with two orbitals (MRPP), nwf, r_sie. 23 December 2026. claude
+! r_siesta and r_99 of each orbital in atom_kb_rsiesta. 28 December 2026. claude
+! default types of basis and their checks in atom_kb_basis_type. 28 December 2026. claude
 
   implicit none
 
@@ -38,9 +40,12 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
   character(len=*), intent(in)      ::  filereal                         !<  name of default tape for reading pseudopotential in real space (parsec) format
 
   integer, intent(in)               ::  n_bsets                          !<  number of atomic basis sets
-  character(len=3), intent(in)      ::  tbasis(mxdset)                   !<  type of basis
 
   integer,intent(in)                ::  lmax_pot                         !<  maximum angular momentum for potential
+
+! input and output
+
+  character(len=3), intent(inout)   ::  tbasis(mxdset)                   !<  type of basis, blank for the default
 
 ! output
 
@@ -112,34 +117,21 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
   real(REAL64), allocatable         ::  r_sie(:,:)                       !  r_siesta of the orbitals of the channel l
   real(REAL64), allocatable         ::  rpsik(:)                         !  wave-function of the k-th orbital of the channel
 
-  real(REAL64), allocatable         ::  rpsib(:)                         !  basis functions
-  real(REAL64), allocatable         ::  drpsibdr(:)                      !  d rpsib / d r
-
 
 ! other local variables
 
   real(REAL64)                      ::  rtry
 
-  real(REAL64)                      ::  revi                             !  wave-function calculated up to revi
-  integer                           ::  iflag                            !  iflag = 0: success; iflag = 1: failed to converge, iflag > 3: major error
-  integer                           ::  nrevi                            !  wave-functions was calculated up to r(nrevi)
-
   integer                           ::  l_occ                            !  highest l of a bound occupied orbital
 
-  real(REAL64)                      ::  factor
   real(REAL64)                      ::  ek                               !  eigenvalue of the k-th orbital of the channel
   real(REAL64)                      ::  r99                              !  radius with 99% of its charge
   integer                           ::  ll
-  character(len=3)                  ::  ch_temp, ch_temp2
 
 ! constants
 
   real(REAL64), parameter           ::  ZERO = 0.0_REAL64
   real(REAL64), parameter           ::  SMALL = 1.0E-6_REAL64
-
-! Hard coded constants
-
-  real(REAL64), parameter           ::  ESHIFT = 0.02_REAL64             !  energy shift (Ry) of the SIESTA recipe
 
 ! counters
 
@@ -158,41 +150,6 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
     STOP
 
   endif
-
-! check consistency of tbasis
-
-  if(n_bsets > 1) then
-    do i = 1,n_bsets-1
-    do j = 2,n_bsets
-      ch_temp = tbasis(i)
-      ch_temp2 = tbasis(j)
-      call chrcap(ch_temp,3)
-      call chrcap(ch_temp2,3)
-      if(ch_temp == ch_temp2) then
-        write(6,*) '   STOPPED in atom_kb_basis_cutoff'
-        write(6,*) '   Duplicate kind of atomic basis set', i, j
-        write(6,*) tbasis(i), tbasis(j)
-
-        stop
-
-      endif
-    enddo
-    enddo
-  endif
-
-! check known type of basis
-
-  do i = 1,n_bsets
-    ch_temp = tbasis(i)
-    call chrcap(ch_temp,3)
-    if(ch_temp(1:2) /= 'SZ' .and. ch_temp(1:2) /= 'DZ') then
-        write(6,*) '   STOPPED in atom_kb_basis_cutoff'
-        write(6,*) '   Unrecognized type of atomic basis set', ch_temp
-
-        stop
-
-    endif
-  enddo
 
 ! initialize
 
@@ -247,6 +204,11 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
          nref, evref, lfix, nqref, zoref,                                &
          lmax, mxdnr, mxdl)
 
+! default types of basis
+
+  call atom_kb_basis_type(nameat, n_bsets, tbasis,                       &
+      mxdset)
+
   allocate(drdi(mxdnr))
   allocate(d2rodr(mxdnr))
 
@@ -287,8 +249,6 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
 ! highest angular momentum of a bound occupied orbital
 
   allocate(veff(mxdnr))
-  allocate(rpsib(mxdnr))
-  allocate(drpsibdr(mxdnr))
   allocate(rpsik(mxdnr))
   allocate(nwf(0:mxdl))
   allocate(r_sie(0:mxdl,2))
@@ -345,32 +305,11 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
         enddo
       endif
 
-      factor = ZERO
-      ll = 4
-      do j = 2,nr
-        factor = factor + ll*rpsik(j)*rpsik(j)*drdi(j) / 3
-        ll = 6 - ll
-        r99 = r(j)
-
-        if(factor > 0.99) exit
-
-      enddo
-      if(k == 1) r_99(l) = r99
-
-      if(ek >= -SMALL) cycle
-
-!     siesta recipe: last node of the solution at energy ev + ESHIFT
-
-      revi = 1.5*r99
-      call atom_atm_difnrl_one(nr, r, drdi, d2rodr, veff, rpsib,         &
-          drpsibdr, l, ek+ESHIFT, revi, nrevi, iflag,                    &
+      call atom_kb_rsiesta(nr, r, drdi, d2rodr, veff, rpsik, l, ek,      &
+          r_sie(l,k), r99,                                               &
           iowrite, mxdnr)
 
-      do j = 2,nrevi-1
-        if(rpsib(j)*rpsib(j-1) < ZERO) then
-          r_sie(l,k) = (rpsib(j)*r(j-1)-rpsib(j-1)*r(j)) / (rpsib(j)-rpsib(j-1))
-        endif
-      enddo
+      if(k == 1) r_99(l) = r99
 
     enddo
 
@@ -404,8 +343,6 @@ subroutine atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,       &
   deallocate(vscreen)
 
   deallocate(veff)
-  deallocate(rpsib)
-  deallocate(drpsibdr)
   deallocate(rpsik)
   deallocate(nwf, r_sie)
 

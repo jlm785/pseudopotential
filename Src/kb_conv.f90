@@ -1,8 +1,8 @@
 !>  Constructs the Kleinman-Bylander format pseudopotential
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         June 2021. 12 November 2026.
+!>  \version      6.2.1
+!>  \date         June 2021. 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 
@@ -14,6 +14,7 @@ program kb_conv
 ! tbasis, lmax_bas allocated with mxdset, 24 October 2026. JLM+claude
 ! tapes >= 10 consistent with the other programs. 7 November 2026. claude+JLM
 ! llocal of tested pseudopotentials. 12 November 2026. JLM+claude
+! default types of basis in atom_kb_basis_type (TZP for H). 28 December 2026. claude
 
   implicit none
 
@@ -87,7 +88,7 @@ program kb_conv
   nql = 4000
   delql = 0.01_REAL64
 
-! default basis sets
+! default basis sets, the blank types are chosen in atom_kb_basis_type
 
   n_bsets = 2
   mxdset = n_bsets + 2
@@ -97,9 +98,6 @@ program kb_conv
 
   tbasis(:) = '   '
   lmax_bas(:) = 0
-
-  tbasis(1) = 'DZP'
-  tbasis(2) = 'SZ'
 
 
   call atom_kb_psd_in_real_size(ioreal, filereal, lmax_pot, mxdnr)

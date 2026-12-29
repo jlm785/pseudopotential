@@ -13,7 +13,7 @@ The 6.x.y version is a conversion from the old Fortran 77 to modern Fortran 90 w
 - Norm-conserving Troullier-Martins pseudopotentials, with optional partial core corrections for exchange and correlation and for the core kinetic energy density.
 - Kleinman-Bylander form of the pseudopotential, with a ghost-state test.
 - Tests of the pseudopotentials: ionization and excitation energies compared with all-electron calculations, for the semi-local and Kleinman-Bylander forms, and logarithmic derivatives.
-- Atomic orbital basis sets (SZ, DZ, DZP or bespoke) for the cpw2000 code.
+- Atomic orbital basis sets (SZ, DZ, DZP, TZP for hydrogen, or bespoke) for the cpw2000 code.
 - Pseudopotential files for several plane-wave and real-space codes:
 
 | file | code |
@@ -37,7 +37,7 @@ The code is self-contained, it only needs a Fortran compiler.  `gnuplot` is used
     mkdir WORK; cd WORK
     ../Src/atom_all_gfortran.exe Si        # the suffix is the compiler of make.inc, in this case gfortran
 
-`atom_all` writes a default input file `atom.dat` for the element, generates the pseudopotential, tests it and writes all the files above.  If the element has tested pseudopotentials (for now carbon, silicon, germanium, tin and lead, `HARD` and `SOFT`, and for tin also `MRPP`) the default is the first one, otherwise the parameters are an educated guess from the old tables, and the program says which.  Optional further arguments, in any order, choose a tested pseudopotential (`HARD`, `SOFT`, `MRPP`, or `NONE` for the old tables), the exchange and correlation functional (`xcLDA`, the default, or `xcGGA` for PBE), the partial core correction (yes/no) and the basis set (SZ/DZ/DZP), for example `atom_all.exe C HARD xcGGA`.  The same steps can be run one at a time (`atom`, `psd_gen`, `kb_conv`, `atom_test`, `kb_test` and the plotting programs) to change the parameters interactively.
+`atom_all` writes a default input file `atom.dat` for the element, generates the pseudopotential, tests it and writes all the files above.  If the element has tested pseudopotentials (for now carbon, silicon, germanium, tin and lead, `HARD` and `SOFT`, and for tin also `MRPP`) the default is the first one, otherwise the parameters are an educated guess from the old tables, and the program says which.  Optional further arguments, in any order, choose a tested pseudopotential (`HARD`, `SOFT`, `MRPP`, or `NONE` for the old tables), the exchange and correlation functional (`xcLDA`, the default, or `xcGGA` for PBE), the partial core correction (yes/no) and the basis set (SZ/DZ/DZP, and TZP for H), for example `atom_all.exe C HARD xcGGA`.  For H, He and Li, `atom_all.exe H FULL` writes only the *Xy*`_POTKB_F.DAT` file for cpw2000 with the true Coulomb potential, without a pseudopotential.  The same steps can be run one at a time (`atom`, `psd_gen`, `kb_conv`, `atom_test`, `kb_test` and the plotting programs) to change the parameters interactively.
 
 ## Documentation
 
@@ -53,6 +53,7 @@ The code is self-contained, it only needs a Fortran compiler.  `gnuplot` is used
 ## What's new since 6.2.1
 
 - Multiple reference pseudopotentials (MRPP, two valence orbitals with the same angular momentum, for example the 3s and 4s orbitals of Ti): the channel has two Kleinman-Bylander projectors, and the energy of an empty orbital can be fixed (useful if it is not bound).  The valence orbital of the channel is in the basis sets (the semicore orbital is single-zeta) and, if it is occupied or bound, in the UPF and PSML files.
+- True Coulomb potential for H, He and Li (`atom_all.exe H FULL`), with atomic orbital basis sets, triple-zeta with polarization (TZP) for hydrogen, in the file for the cpw2000 code.
 
 ## What's new in 6.2.1 (since 6.2.0)
 

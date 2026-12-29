@@ -10,7 +10,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         22 June 2021, 27 March 2026, 26 December 2026.
+!>  \date         22 June 2021, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
@@ -28,6 +28,7 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
 ! ispp from the tested pseudopotential. 15 November 2026. claude
 ! MXDVAL = 2*LC+1 (MRPP, two orbitals with the same l). 26 December 2026. claude
 ! label of the tested pseudopotential in the title, for atom_psd_ifcore. 26 December 2026. claude
+! label FULL, true Coulomb potential of H, He and Li. 28 December 2026. claude
 
   implicit none
 
@@ -36,6 +37,7 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
   integer, parameter          :: LC = 4                                  !  maximum angular momentum in the tables
   integer, parameter          :: MXDVAL = 2*LC + 1                       !  maximum number of valence orbitals in the tables (MRPP: two with the same l)
   integer, parameter          :: MXDVAR = 9                              !  maximum number of tested pseudopotentials of an element
+  integer, parameter          :: IZFULL = 3                              !  heaviest element for the true Coulomb potential
 
 ! input
 
@@ -43,7 +45,7 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
   character(len=*), intent(in)      ::  filein                           !<  name of default tape for reading
 
   character(len=2), intent(in)      ::  nameat                           !<  chemical symbol of the atom
-  character(len=4), intent(in)      ::  vtype                            !<  label of tested pseudopotential, '    ' default, 'NONE' old tables
+  character(len=4), intent(in)      ::  vtype                            !<  label of tested pseudopotential, '    ' default, 'NONE' old tables, 'FULL' true Coulomb potential
   character(len=2), intent(in)      ::  icorr                            !<  exchange and correlation functional (ca, pw, pb)
 
 ! local variables
@@ -91,6 +93,18 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
 
   call atom_p_tbl_charge(nameat, iz)
 
+  if(vtype == 'FULL' .and. iz > IZFULL) then
+    write(6,*)
+    write(6,'("  Stopped in atom_atm_write_sub: FULL (true Coulomb ",    &
+         &   "potential) is only for H, He and Li,")')
+    write(6,'("  the plane-wave cutoff for ",a," would be too high")')   &
+         trim(adjustl(nameat))
+    write(6,*)
+
+    STOP
+
+  endif
+
 ! tested pseudopotentials
 
   call atom_p_tbl_tested(nameat, 'LIST', nvar, vlist, lfound,            &
@@ -104,8 +118,8 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
     else
       vuse = 'NONE'
     endif
-  elseif(vtype == 'NONE') then
-    vuse = 'NONE'
+  elseif(vtype == 'NONE' .or. vtype == 'FULL') then
+    vuse = vtype
   else
     vuse = 'NONE'
     do n = 1,nvar
@@ -130,7 +144,7 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
     endif
   endif
 
-  if(vuse /= 'NONE') then
+  if(vuse /= 'NONE' .and. vuse /= 'FULL') then
 
     call atom_p_tbl_tested(nameat, vuse, nvar, vlist, lfound,            &
         ispp, ncore, nval, no, lo, zo, rc, pcc, llocal,                  &
@@ -161,8 +175,13 @@ subroutine atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
     cfactau = ONE
 
     write(6,*)
-    write(6,'("  Pseudopotential parameters for ",a," from the old ",    &
-         &   "tables (educated guess)")') trim(adjustl(nameat))
+    if(vuse == 'FULL') then
+      pcc = 'pg'
+      write(6,'("  True Coulomb potential for ",a)') trim(adjustl(nameat))
+    else
+      write(6,'("  Pseudopotential parameters for ",a," from the old ",  &
+           &   "tables (educated guess)")') trim(adjustl(nameat))
+    endif
     if(nvar > 0) write(6,'("  Tested pseudopotentials for ",a,":",       &
          &   9(2x,a4))') trim(adjustl(nameat)), (vlist(n),n=1,nvar)
 

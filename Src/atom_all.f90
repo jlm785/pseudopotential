@@ -2,7 +2,7 @@
 !>
 !>  \author       Jose Luis Martins
 !>  \version      6.2.1
-!>  \date         21 October 2021. 26 January 2026. 26 December 2026.
+!>  \date         21 October 2021. 26 January 2026. 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 program atom_all
@@ -19,6 +19,8 @@ program atom_all
 ! question of rpoint in atom_plot_ln_rpoint, with the core radii as suggestion. 30 November 2026. claude+JLM
 ! MRPP, core correction and examples in the help. 26 December 2026. claude
 ! core correction of the tested pseudopotential as default, warning if changed. 26 December 2026. claude
+! true Coulomb potential for H, He and Li (FULL).  Default types of basis in
+!     atom_kb_basis_type (TZP for H). 28 December 2026. claude
 
   implicit none
 
@@ -104,6 +106,8 @@ program atom_all
 ! other variables
 
   logical                           ::  lex
+  logical                           ::  lfull                            !  true Coulomb potential, no pseudopotential
+  character(len=10)                 ::  ititle(5)                        !  title of atom.dat
   character(len=2)                  ::  nameat                           !  chemical symbol of the atom
 
   integer                           ::  narg
@@ -123,7 +127,7 @@ program atom_all
   character(len=2)                  ::  firstarg                         !  first argument
   character(len=3)                  ::  tbasisin                         !  type of basis in program line
   character(len=3)                  ::  pccin                            !  type of partial core correction in program line
-  character(len=4)                  ::  vtypein                          !  label of tested pseudopotential, '    ' default, 'NONE' old tables
+  character(len=4)                  ::  vtypein                          !  label of tested pseudopotential, '    ' default, 'NONE' old tables, 'FULL' true Coulomb potential
   character(len=2)                  ::  icorrin                          !  exchange and correlation functional (ca, pw, pb)
   character(len=5)                  ::  argin                            !  argument in program line
   integer                           ::  larg                             !  length of argument
@@ -210,13 +214,17 @@ program atom_all
       write(6,*) '  for exchange and correlation.  Not recommended for a tested'
       write(6,*) '  pseudopotential, a different choice was not tested.'
       write(6,*)
-      write(6,*) '  SZ/DZ/DZP/... for choice of basis set.'
+      write(6,*) '  SZ/DZ/DZP/... for choice of basis set (TZ/TZP only for H).'
       write(6,*)
       write(6,*) '  the label of a tested pseudopotential (HARD, SOFT, MRPP,...),'
       write(6,*) '  or NONE for the old tables (educated guess).'
       write(6,*) '  The default is the first tested pseudopotential.'
       write(6,*) '  MRPP (multiple reference) has semicore and valence orbitals'
       write(6,*) '  with the same l and two KB projectors for that l.'
+      write(6,*)
+      write(6,*) '  FULL, only for H, He and Li, uses the true Coulomb potential,'
+      write(6,*) '  there is no pseudopotential and only the _POTKB_F.DAT file'
+      write(6,*) '  is written.  Needs high plane-wave cutoffs.'
       write(6,*)
       write(6,*) '  xcLDA/xcGGA for the LDA (Ceperley-Alder) or GGA (PBE)'
       write(6,*) '  exchange and correlation functional. The default is LDA.'
@@ -254,7 +262,7 @@ program atom_all
 
       endif
 
-      call atom_atm_tested_choose(nameat, vtypein)
+      call atom_atm_tested_choose(nameat, .TRUE., vtypein)
 
       call atom_atm_xc_choose(icorrin)
 
@@ -347,6 +355,11 @@ program atom_all
 
       enddo
 
+      if(vtypein == 'FULL' .and. pccin /= '   ') then
+        write(6,*)
+        write(6,*) '  There is no core with FULL, argument ',trim(pccin),' ignored'
+      endif
+
       if(iz < 3) pccin = '   '
 
       call atom_atm_write_sub(ioread, filein, nameat, vtypein, icorrin)
@@ -386,7 +399,7 @@ program atom_all
 
       endif
 
-      call atom_atm_tested_choose(nameat, vtypein)
+      call atom_atm_tested_choose(nameat, .TRUE., vtypein)
 
       call atom_atm_xc_choose(icorrin)
 
@@ -397,89 +410,25 @@ program atom_all
 
   endif
 
+! true Coulomb potential if it is in the title of atom.dat
+
+  open(unit=ioread, file=trim(filein), status='OLD', form='FORMATTED')
+  read(ioread,'(5x,5a10)') ititle
+  close(unit=ioread)
+
+  lfull = (ititle(2)(2:9) == 'var=FULL')
+
 ! runs the all-ellecron calculation
 
   call atom_atm_sub(iowrite, ioread, filein, ioae, fileae, iopsd, filepsd)
 
-! gets default core radii, wave-function zero and extrema
-
-  call atom_psd_core_radii(rc, cfac, rcfac, cfactau, rc_tab,             &
-         rz, rx, lpmax,                                                  &
-         iowrite, ioae, ioread, filein, fileae)
-
-  if(lint) then
-
-    call atom_psd_change_radii(lpmax, rc, rc_tab, rz, rx)
-
-  endif
-
-  call atom_psd_ifcore(ioread, filein, ioae, fileae, rc,                 &
-           ifcore_atm, ifcore_dat, ifcore_tab, vtested, vfrom)
-
-  if(lint) then
-
-    call atom_psd_change_ifcore(ifcore_atm, ifcore_dat, ifcore_tab,      &
-           vtested, ifcore)
-
-  else
-
-    if(ifcore_atm >= 0) then
-      ifcore = ifcore_atm
-    else
-      ifcore = ifcore_tab
-    endif
-
-    if(pccin == 'yes') ifcore = 1
-    if(pccin == 'no ') ifcore = 0
-
-!   strong warning if the argument changes the core correction of a
-!   tested pseudopotential
-
-    if(pccin /= '   ' .and. vtested /= 'NONE' .and.                      &
-                                         ifcore /= ifcore_tab) then
-      write(6,*)
-      write(6,'("  WARNING: the argument ",a," changes the partial ",    &
-           &   "core correction of the tested pseudopotential ",a4)')    &
-           trim(pccin), vtested
-      write(6,*) '  The pseudopotential was NOT tested.  This is strongly discouraged.'
-      write(6,*)
-    endif
-
-  endif
-
-  if(lint) then
-
-    call atom_psd_change_cfac(ifcore, cfac, rcfac, cfactau)
-
-  endif
-
-! default radius for the logarithmic derivatives, from the core radii
-! before atom_psd_sub rounds them to the grid
-
-  rpoint = ONE
-  do l = 0,lc
-    if(1.2*rc(l) > rpoint) rpoint = 1.2*rc(l)
-  enddo
-
-! constructs the pseudopotential
-
-  call atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, .FALSE., vfrom,    &
-         iowrite, ioae, fileae,                                          &
-         iopsd, filepsd, ioreal, filereal, sfileparsec, sfilesiesta,     &
-         ioplot, fileplot)
-
-! plots all-electron pseudo comparison
-
-  call atom_plot_sub(iowrite, ioplot, fileplot, iost, iocomm, iotmp, lint)
-
-
-! KB transformation
+! parameters of the KB transformation
 
   llocal = -1
   nql = 4000
   delql = 0.01_REAL64
 
-! default basis sets
+! default basis sets, the types that remain blank are chosen in atom_kb_basis_type
 
   if(tbasisin(2:2) == 'Z') then
     n_bsets = 1
@@ -497,82 +446,167 @@ program atom_all
 
   if(tbasisin(2:2) == 'Z') then
     tbasis(1) = tbasisin
-  else
-    tbasis(1) = 'DZP'
-    tbasis(2) = 'SZ'
   endif
 
+! true Coulomb potential, nothing else to do
 
-  call atom_kb_psd_in_real_size(ioreal, filereal, lmax_pot, mxdnr)
+  if(lfull) then
+
+    call atom_kb_full(tbasis, n_bsets, nql, delql, lint,                 &
+        iowrite, ioae, fileae, iokb, sfilekb,                            &
+        mxdset)
+
+    deallocate(tbasis)
+    deallocate(lmax_bas)
+
+  else                                                                   !  normal case
+
+!  gets default core radii, wave-function zero and extrema
+
+    call atom_psd_core_radii(rc, cfac, rcfac, cfactau, rc_tab,           &
+           rz, rx, lpmax,                                                &
+           iowrite, ioae, ioread, filein, fileae)
+
+    if(lint) then
+
+      call atom_psd_change_radii(lpmax, rc, rc_tab, rz, rx)
+
+    endif
+
+    call atom_psd_ifcore(ioread, filein, ioae, fileae, rc,               &
+             ifcore_atm, ifcore_dat, ifcore_tab, vtested, vfrom)
+
+    if(lint) then
+
+      call atom_psd_change_ifcore(ifcore_atm, ifcore_dat, ifcore_tab,    &
+             vtested, ifcore)
+
+    else
+
+      if(ifcore_atm >= 0) then
+        ifcore = ifcore_atm
+      else
+        ifcore = ifcore_tab
+      endif
+
+      if(pccin == 'yes') ifcore = 1
+      if(pccin == 'no ') ifcore = 0
+
+!   strong warning if the argument changes the core correction of a
+!   tested pseudopotential
+
+      if(pccin /= '   ' .and. vtested /= 'NONE' .and.                    &
+                                           ifcore /= ifcore_tab) then
+        write(6,*)
+        write(6,'("  WARNING: the argument ",a," changes the partial ",  &
+             &   "core correction of the tested pseudopotential ",a4)')  &
+             trim(pccin), vtested
+        write(6,*) '  The pseudopotential was NOT tested.  This is strongly discouraged.'
+        write(6,*)
+      endif
+
+    endif
+
+    if(lint) then
+
+      call atom_psd_change_cfac(ifcore, cfac, rcfac, cfactau)
+
+    endif
+
+! default radius for the logarithmic derivatives, from the core radii
+! before atom_psd_sub rounds them to the grid
+
+    rpoint = ONE
+    do l = 0,lc
+      if(1.2*rc(l) > rpoint) rpoint = 1.2*rc(l)
+    enddo
+
+! constructs the pseudopotential
+
+    call atom_psd_sub(rc, ifcore, cfac, rcfac, cfactau, .FALSE., vfrom,  &
+           iowrite, ioae, fileae,                                        &
+           iopsd, filepsd, ioreal, filereal, sfileparsec, sfilesiesta,   &
+           ioplot, fileplot)
+
+! plots all-electron pseudo comparison
+
+  call atom_plot_sub(iowrite, ioplot, fileplot, iost, iocomm, iotmp, lint)
+
+
+! KB transformation
+
+    call atom_kb_psd_in_real_size(ioreal, filereal, lmax_pot, mxdnr)
 
 ! give enough headroom for larger basis sets, increase if needed
 
   mxdl = lmax_pot + 2
 
-  allocate(n_bas(0:mxdl,mxdset))
-  allocate(r_bas(4,0:mxdl,mxdset))
-  allocate(nz_bas(4,0:mxdl,mxdset))
-  allocate(r_siesta(0:mxdl))
-  allocate(r_99(0:mxdl))
+    allocate(n_bas(0:mxdl,mxdset))
+    allocate(r_bas(4,0:mxdl,mxdset))
+    allocate(nz_bas(4,0:mxdl,mxdset))
+    allocate(r_siesta(0:mxdl))
+    allocate(r_99(0:mxdl))
 
-  call atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,           &
-      lmax_bas, n_bas, r_bas, nz_bas, r_siesta, r_99,                    &
-      iowrite, ioreal, filereal,                                         &
-      mxdl, mxdset, mxdnr)
+    call atom_kb_basis_cutoff(n_bsets, tbasis, lmax_pot, nameat,         &
+        lmax_bas, n_bas, r_bas, nz_bas, r_siesta, r_99,                  &
+        iowrite, ioreal, filereal,                                       &
+        mxdl, mxdset, mxdnr)
 
 ! llocal of the tested pseudopotential or from table
 
-  call atom_kb_llocal_default(nameat, llocal, iowrite, ioreal, filereal)
+    call atom_kb_llocal_default(nameat, llocal, iowrite, ioreal, filereal)
 
-  if(llocal > lmax_pot) llocal = lmax_pot
+    if(llocal > lmax_pot) llocal = lmax_pot
 
-  if(lint) then
+    if(lint) then
 
-    call atom_kb_setup_pseudo(llocal, lmax_pot, nql, delql)
+      call atom_kb_setup_pseudo(llocal, lmax_pot, nql, delql)
 
-    call atom_kb_setup_basis(n_bsets, tbasis,                            &
-        lmax_bas, n_bas, r_bas, nz_bas, r_siesta, r_99,                  &
-        mxdl, mxdset)
+      call atom_kb_setup_basis(n_bsets, tbasis,                          &
+          lmax_bas, n_bas, r_bas, nz_bas, r_siesta, r_99,                &
+          mxdl, mxdset)
 
-  endif
+    endif
 
 
-  call atom_kb_sub(llocal, nql, delql, nql, delql,                       &
-      n_bsets, lmax_bas, n_bas, r_bas, nz_bas,                           &
-      iowrite, ioreal, filereal, iokb, sfilekb,                          &
-      ioupf, sfileupf, sfilepsp8,                                        &
-      iopsdkb, filepsdkb, ioplotkb, fileplotkb,                          &
-      mxdnr, mxdl, mxdset)
+    call atom_kb_sub(llocal, nql, delql, nql, delql,                     &
+        n_bsets, lmax_bas, n_bas, r_bas, nz_bas,                         &
+        iowrite, ioreal, filereal, iokb, sfilekb,                        &
+        ioupf, sfileupf, sfilepsp8,                                      &
+        iopsdkb, filepsdkb, ioplotkb, fileplotkb,                        &
+        mxdnr, mxdl, mxdset)
 
 ! plots with KB projectors
 
-  call atom_plot_kb_sub(iowrite, ioplotkb, fileplotkb, iost, iocomm, iotmp, lint)
+    call atom_plot_kb_sub(iowrite, ioplotkb, fileplotkb, iost, iocomm, iotmp, lint)
 
 ! plots of the logarithmic derivatives
 
-  call atom_psd_print_info(iowrite, ioae, fileae, nameat)
+    call atom_psd_print_info(iowrite, ioae, fileae, nameat)
 
-  lkb = .TRUE.
+    lkb = .TRUE.
 
-  if(lint) then
+    if(lint) then
 
-    call atom_plot_ln_rpoint(iopsd, filepsd, rpoint)
+      call atom_plot_ln_rpoint(iopsd, filepsd, rpoint)
 
-  endif
+    endif
 
-  call atom_plot_ln_sub(iowrite, ioae, fileae, iopsd, filepsd,           &
-         iopsdkb, filepsdkb, iost, iotmp, lkb, rpoint, lint)
+    call atom_plot_ln_sub(iowrite, ioae, fileae, iopsd, filepsd,         &
+           iopsdkb, filepsdkb, iost, iotmp, lkb, rpoint, lint)
 
 
 ! runs the final tests
 
-  call atom_atm_test(iowrite, ioread, filein,                            &
-         iopsd, filepsd, iopsdkb, filepsdkb)
+    call atom_atm_test(iowrite, ioread, filein,                          &
+           iopsd, filepsd, iopsdkb, filepsdkb)
 
-  deallocate(n_bas, r_bas, nz_bas)
-  deallocate(r_siesta, r_99)
-  deallocate(tbasis)
-  deallocate(lmax_bas)
+    deallocate(n_bas, r_bas, nz_bas)
+    deallocate(r_siesta, r_99)
+    deallocate(tbasis)
+    deallocate(lmax_bas)
+
+  endif
 
   stop
 

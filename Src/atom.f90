@@ -1,14 +1,15 @@
 !>  Calls the atomic program
 !>
 !>  \author       Jose Luis Martins
-!>  \version      6.2.0
-!>  \date         14 July 2021. 14 November 2026.
+!>  \version      6.2.1
+!>  \date         14 July 2021. 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 program atom
 
 ! choice of tested pseudopotential. 12 November 2026. JLM+claude
 ! choice of exchange and correlation functional. 14 November 2026. JLM+claude
+! lfull argument of atom_atm_tested_choose. 28 December 2026. claude
 
   implicit none
 
@@ -66,7 +67,7 @@ program atom
 
     nameat = '  '
     read(5,*) nameat
-    call atom_atm_tested_choose(nameat, vtype)
+    call atom_atm_tested_choose(nameat, .FALSE., vtype)
     call atom_atm_xc_choose(icorr)
     call atom_atm_write_sub(ioread, filein, nameat, vtype, icorr)
     write(6,*)

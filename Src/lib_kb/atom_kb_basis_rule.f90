@@ -1,10 +1,11 @@
 !>  Finds the parameters that describe the default atomic basis sets
-!>  based on the SIESTA radii.  One set of rules for all elements.
+!>  based on the SIESTA radii.  One set of rules for all elements,
+!>  with a triple zeta set that is only for hydrogen.
 !>
 !>
 !>  \author       claude+J.L.Martins
 !>  \version      6.2.1
-!>  \date         3 November 2026, 23 December 2026.
+!>  \date         3 November 2026, 28 December 2026.
 !>  \copyright    GNU Public License v2
 
 subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
@@ -14,6 +15,7 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 ! written 3 November 2026 from the rules in atom_kb_basis_cutoff. claude+JLM
 ! one perturbative polarization function (SIESTA) for SZP and DZP. 5 November 2026. claude+JLM
 ! channels with two orbitals (MRPP), nwf, r_siesta(l,k). 23 December 2026. claude
+! TZ and TZP for hydrogen. 28 December 2026. claude
 
 
 ! Angular momenta:  atomic orbitals for l = 0,...,la with
@@ -30,7 +32,14 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 !
 ! SZ: one function for each l.  DZ: the second function is the relaxed
 ! energy derivative of the first (r_bas = 0).
-! P: one polarization function (SZP and DZP), the perturbative
+! TZ: only for hydrogen.  The first function is that of SZ, the second is a
+! confined orbital with the short cutoff RTZ, and the third is
+! the relaxed energy derivative of the second (r_bas = 0).
+! The 1s orbital contracts when hydrogen makes a bond, which the energy
+! derivative of the first function, with its large cutoff, does not describe.
+! RTZ was chosen with the H2 (Pa3) crystal and CH4, with the Coulomb
+! potential and with the pseudopotential (cpw, 60 Ha), December 2026.
+! P: one polarization function (SZP, DZP and TZP), the perturbative
 ! polarization of the first function of la with most nodes (nz_bas = -1),
 ! as in SIESTA, with its cutoff.
 !
@@ -56,7 +65,7 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
   integer, intent(in)               ::  iowrite                          !<  default output tape
 
   integer, intent(in)               ::  n_bsets                          !<  number of atomic basis sets
-  character(len=3), intent(in)      ::  tbasis(mxdset)                   !<  type of basis (SZ, DZ, SZP, DZP)
+  character(len=3), intent(in)      ::  tbasis(mxdset)                   !<  type of basis (SZ, DZ, TZ, SZP, DZP, TZP)
 
   integer, intent(in)               ::  lmax_pot                         !<  maximum angular momentum for potential
   integer, intent(in)               ::  l_occ                            !<  highest angular momentum of a bound occupied orbital
@@ -73,8 +82,9 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 ! local variables
 
   integer                           ::  la                               !  highest l of the atomic (not polarization) orbitals
-  integer                           ::  nzeta                            !  1 (SZ) or 2 (DZ)
+  integer                           ::  nzeta                            !  1 (SZ), 2 (DZ) or 3 (TZ)
   real(REAL64)                      ::  rc_l(0:mxdl,2)                   !  cutoff of the atomic orbitals, orbital k of the channel l
+  logical                           ::  ltz                              !  there is a TZ set
   character(len=3)                  ::  ch_temp
 
 ! constants
@@ -85,6 +95,7 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
   real(REAL64), parameter           ::  FAC_L = 1.15_REAL64              !  r_c / r_siesta for l > 0
   real(REAL64), parameter           ::  RMIN = 6.0_REAL64                !  smallest cutoff (bohr)
   real(REAL64), parameter           ::  RMAX = 9.0_REAL64                !  largest cutoff (bohr)
+  real(REAL64), parameter           ::  RTZ = 2.5_REAL64                 !  cutoff of the second function of TZ (bohr)
   integer, parameter                ::  LPOLMAX = 3                      !  no polarization orbitals above f
 
 ! counters
@@ -113,6 +124,8 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
     enddo
   enddo
 
+  ltz = .FALSE.
+
   do i = 1,n_bsets
 
     ch_temp = tbasis(i)
@@ -120,6 +133,7 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
 
     nzeta = 1
     if(ch_temp(1:2) == 'DZ') nzeta = 2
+    if(ch_temp(1:2) == 'TZ') nzeta = 3
 
     n_bas(:,i) = 0
     r_bas(:,:,i) = ZERO
@@ -135,6 +149,7 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
       else
         n_bas(l,i) = nzeta
         r_bas(1,l,i) = rc_l(l,1)
+        if(nzeta == 3) r_bas(2,l,i) = RTZ
       endif
     enddo
 
@@ -150,7 +165,9 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
       endif
     endif
 
-!   second zeta is the relaxed energy derivative of the first (r_bas = 0)
+!   last zeta of DZ and TZ is the relaxed energy derivative of the previous (r_bas = 0)
+
+    if(nzeta == 3) ltz = .TRUE.
 
   enddo
 
@@ -163,6 +180,7 @@ subroutine atom_kb_basis_rule(n_bsets, tbasis, lmax_pot, l_occ,          &
           '   second (valence) orbital of l = ', l
     endif
   enddo
+  if(ltz) write(iowrite,'(i5,11x,f11.4,"   second orbital of the triple zeta")') 0, RTZ
   if(la+1 <= LPOLMAX) then
     write(iowrite,'(i5,11x,f11.4,"   perturbative polarization of l = ",i2)') la+1, rc_l(la,nwf(la)), la
   endif

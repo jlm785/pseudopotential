@@ -1,2 +1,3 @@
 Subroutines used to construct the Kleiman-Bylander projectors (atom_kb_*) and
 test those projectors (atom_kb_test*).
+The true Coulomb potential of H, He and Li is written by atom_kb_full.

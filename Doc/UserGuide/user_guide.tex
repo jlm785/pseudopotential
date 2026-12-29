@@ -460,13 +460,15 @@ at most four characters each, except the functional):
   \item \texttt{yes/no} forces using or not using the partial core correction
      for exchange and correlation.  If it changes the choice of a tested pseudopotential
      the program prints a warning, as the result was not tested;
-  \item an argument with a \texttt{Z} as second character (\texttt{SZ/SZP/DZ/DZP})
+  \item an argument with a \texttt{Z} as second character (\texttt{SZ/SZP/DZ/DZP}, and \texttt{TZ/TZP} for hydrogen)
      chooses the basis set, for details on the basis set see Section~\ref{sec:run-KB}
      and Section~\ref{sec:orbital};
   \item any other argument is the label of a tested pseudopotential, for example
     \texttt{HARD} or \texttt{SOFT} for carbon, \texttt{HARD}, \texttt{SOFT} or \texttt{MRPP}
     for tin, or \texttt{NONE} for the educated guess
-    of the old tables (Section~\ref{sec:tested}).
+    of the old tables (Section~\ref{sec:tested});
+  \item \texttt{FULL}, only for H, He and Li, uses the true Coulomb potential instead of
+    a pseudopotential (Section~\ref{sec:full}).
 \end{itemize}
 For example \texttt{../atom\_all.exe C soft}, \texttt{../atom\_all.exe C HARD xcLDA},
 \texttt{../atom\_all.exe Si xcGGA}, \texttt{../atom\_all.exe Sn MRPP} or \texttt{../atom\_all.exe C DZ none no}.
@@ -483,16 +485,17 @@ Remember that changing any of those parameters of a tested pseudopotential
 
 The code generates ``\textsc{SIESTA}-like'' confined atomic orbitals.  By default two
 basis sets are built and written to the \textit{Xy}\texttt{\_POTKB\_F.DAT} file
-(and to \texttt{plot\_kb.dat}): set 1 is double-zeta with polarization (DZP)
+(and to \texttt{plot\_kb.dat}): set 1 is double-zeta with polarization (DZP),
+or triple-zeta (TZP) for hydrogen,
 and set 2 is single-zeta (SZ).  The second zeta is the relaxed energy derivative
 $\phi$ of the first one.
 The atomic orbitals have angular momenta $l = 0, \ldots, l_a$, where $l_a$ is the larger
 of the highest occupied $l$ and $l_{\max}-1$, $l_{\max}$ being the highest angular momentum
 of the pseudopotential, and the polarization orbitals have $l_a+1$ (not above $f$).
-There is a single polarization orbital (in SZP and DZP), the perturbative polarization
+There is a single polarization orbital (in SZP, DZP and TZP), the perturbative polarization
 of the first $l_a$ orbital $\psi$ with the most nodes as in \textsc{SIESTA}.
 The basis set argument, which takes the values
-\texttt{SZ/SZP/DZ/DZP} (lower case is accepted), replaces the two default sets
+\texttt{SZ/SZP/DZ/DZP} and, only for hydrogen, \texttt{TZ/TZP} (lower case is accepted), replaces the two default sets
 by a single set of that kind; any other value with a \texttt{Z} as second character
 stops the program.
 See section~\ref{sec:orbital} for the details on how these orbitals are constructed.
@@ -640,6 +643,32 @@ written by \texttt{kb\_conv.exe} (the semi-local pseudopotential in \texttt{psd.
 Files \texttt{psd.pot} written by older versions of the code have no label and are
 treated as not tested.
 
+
+\subsection{True Coulomb potential for H, He and Li}
+\label{sec:full}
+
+For hydrogen the true Coulomb potential is an alternative to a pseudopotential.  Running
+
+\noindent\texttt{atom/WORK\$ ../atom{\_}all.exe H FULL}
+
+\noindent
+does the all-electron calculation, writes \texttt{H\_POTKB\_F.DAT} for the \textsc{cpw2000} code
+with the potential $-Z e^2/r$, and stops.  There are no other pseudopotential files, plots or tests.
+The functional (\texttt{xcLDA/xcGGA}) and the basis set (\texttt{SZ/SZP/DZ/DZP}, and \texttt{TZ/TZP} for H) can also be chosen.
+All the electrons are valence electrons (three for Li), and the file has no Kleinman-Bylander projectors.
+The charge density is the one of the self-consistent atom.  The basis functions follow the
+same rules as with pseudopotentials (Section~\ref{sec:orbital}); for Li there is one confined $1s$ orbital,
+and the second zeta and the polarization orbital are those of $2s$.
+
+The wave-functions have a cusp at the nucleus, so the convergence with the plane-wave cutoff is slow, the error
+decreases as $E_{\rm cut}^{-3/2}$.  The suggested cutoffs for the LDA are, for bands and pressure,
+34 and 187~Ha for H, 481 and 2596~Ha for He, and 2031 and 10933~Ha for Li.
+Helium is expensive and lithium is only for those who insist.  Heavier elements are not accepted.
+The Fourier grid extends to $q = 40 Z$ bohr$^{-1}$, enough for the potential up to a cutoff of $200 Z^2$~Ha.
+
+The title of \texttt{atom.dat} has the label \texttt{var=FULL}, so running \texttt{atom\_all.exe} again
+without arguments, for example after editing the file, also uses the true Coulomb potential.
+The step by step programs do not have this option, and \texttt{psd\_gen.exe} stops if it finds that label.
 
 
 \subsection{Running step by step}
@@ -2113,6 +2142,18 @@ the $p$-block (polarization $d$), $l_a = 2$ for the transition metals and La, Ac
 and $l_a = 3$ for Ce--Yb, Th--U and Lu (no polarization orbital).
 A single-zeta (SZ) set has one orbital $\psi$ for each $l$, a double-zeta (DZ) set adds
 a second orbital $\phi$, and the ``P'' sets add one polarization orbital.
+
+Hydrogen has its own rule, a triple-zeta (TZ) set with three $s$ orbitals, and TZP is its default.
+The first is the $\psi$ of the SZ set, confined at $r_c = 6.9$~bohr, the second is another
+confined orbital $\psi'$ with a cutoff radius of only 2.5~bohr
+(parameter \texttt{RTZ} in \texttt{atom\_kb\_basis\_rule.f90}), and the third is the $\phi$ of $\psi'$.
+The $1s$ orbital contracts when hydrogen makes a bond, and there is no core to limit
+that contraction.  The $\phi$ of the wide orbital does not describe it, the short orbitals do.
+In a crystal of H$_2$ molecules (LDA, 60~Ha) the difference between the
+atomic-orbital and plane-wave energies is 2.4~mHa/atom with TZP and 12.5~mHa/atom with DZP, and the bond length is
+1.48~bohr with TZP, 1.60~bohr with DZP and 1.45~bohr with plane waves.
+The results with the true Coulomb potential (Section~\ref{sec:full}) are similar.
+
 If a channel has two orbitals (multiple reference scheme, for example the $3s$ and $4s$ orbitals
 of Ti), the first one, the semicore orbital with fewer nodes, has a single orbital $\psi$ in
 all the sets, and the second, valence, orbital has the orbitals of the set, $\psi$ and, for the DZ

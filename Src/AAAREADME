@@ -21,3 +21,6 @@ atom_all.f90      Does all of the above in the correct sequence.
 After compiling
 
 "atom_all.exe Si" will just do all the work for the element Si.
+
+"atom_all.exe H FULL" writes the true Coulomb potential (H, He and Li only) in
+H_POTKB_F.DAT, without a pseudopotential.
